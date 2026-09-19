@@ -1,2 +1,4 @@
 build.sh 0 3 0
 run_debug.sh 0 2 0
+run_isa.sh 0 75 0
+run_negative.sh 0 0 7

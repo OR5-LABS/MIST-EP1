@@ -133,6 +133,23 @@ module gandiva_csr
     endcase
   endfunction
 
+  // ---- machine counter writes ----------------------------------------------
+  // mcycle/minstret (and their high halves) are writable M-mode counters. A
+  // write also SUPPRESSES that instruction's own increment, so the value read
+  // back by the next instruction is exactly the value written — the behaviour
+  // rv32mi/instret_overflow checks. A high-half write suppresses the whole
+  // 64-bit increment, not just its own half, so a wrap cannot slip through.
+  wire csr_wr_eff  = csr_we && !trap_set && !mret;
+  wire wr_mcycle   = csr_wr_eff && (csr_addr == CSR_MCYCLE   || csr_addr == CSR_MCYCLEH);
+  wire wr_minstret = csr_wr_eff && (csr_addr == CSR_MINSTRET || csr_addr == CSR_MINSTRETH);
+
+  // ---- mstatus.MPP is WARL --------------------------------------------------
+  // This core implements M mode (plus U when U_MODE); Supervisor is not
+  // implemented, so MPP=01 (and MPP=00 without U_MODE) is not a legal value and
+  // must not stick — rv32mi/illegal uses exactly that probe to decide whether
+  // to run its S-mode section.
+  wire mpp_legal = (csr_wdata[12:11] == 2'b11) || (U_MODE && csr_wdata[12:11] == 2'b00);
+
   // ---- interrupts ----------------------------------------------------------
   // mip is read-only here, driven by the pending lines (MEIP/MTIP/MSIP).
   wire [31:0] mip = (irq_ext   << 11) | (irq_timer << 7) | (irq_soft << 3);
@@ -204,8 +221,8 @@ module gandiva_csr
       pmpaddr_r <= '0;
       mseccfg   <= 3'b0;
     end else begin
-      mcycle <= mcycle + 1'b1;
-      if (retire) minstret <= minstret + 1'b1;
+      if (!wr_mcycle)             mcycle   <= mcycle + 1'b1;
+      if (retire && !wr_minstret) minstret <= minstret + 1'b1;
 
       // ---- Zihpm: each programmable counter increments when its selected event
       //      occurs this cycle. A same-cycle software write (below) overrides.
@@ -247,13 +264,21 @@ module gandiva_csr
           mseccfg[2] <= csr_wdata[2];                // RLB
         end
         else unique case (csr_addr)
-          CSR_MSTATUS  : mstatus  <= csr_wdata;
+          CSR_MSTATUS  : begin
+            mstatus <= csr_wdata;
+            if (!mpp_legal) mstatus[12:11] <= 2'b11;   // MPP is WARL
+          end
           CSR_MIE      : mie      <= csr_wdata;
           CSR_MTVEC    : mtvec    <= csr_wdata;
           CSR_MSCRATCH : mscratch <= csr_wdata;
           CSR_MEPC     : mepc     <= csr_wdata;
           CSR_MCAUSE   : mcause   <= csr_wdata;
           CSR_MTVAL    : mtval    <= csr_wdata;
+          // machine counters (writable; the increment above is suppressed)
+          CSR_MCYCLE   : mcycle[31:0]    <= csr_wdata;
+          CSR_MCYCLEH  : mcycle[63:32]   <= csr_wdata;
+          CSR_MINSTRET : minstret[31:0]  <= csr_wdata;
+          CSR_MINSTRETH: minstret[63:32] <= csr_wdata;
           // Zihpm programmable counters + event selectors (writable)
           CSR_MHPMCOUNTER3 : mhpmcounter[3][31:0]  <= csr_wdata;
           CSR_MHPMCOUNTER4 : mhpmcounter[4][31:0]  <= csr_wdata;
