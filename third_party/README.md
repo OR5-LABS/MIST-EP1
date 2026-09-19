@@ -3,8 +3,10 @@
 ## `compliance/riscv-tests/`
 
 The official RISC-V ISA test sources from
-[riscv-software-src/riscv-tests](https://github.com/riscv-software-src/riscv-tests),
-under the 3-clause BSD license in [`compliance/riscv-tests/LICENSE`](compliance/riscv-tests/LICENSE).
+[riscv-software-src/riscv-tests](https://github.com/riscv-software-src/riscv-tests)
+at commit `34e6b6d1e7936b526075432fb730d89148623484`, under the 3-clause BSD
+license in [`compliance/riscv-tests/LICENSE`](compliance/riscv-tests/LICENSE)
+(also verbatim from that commit).
 
 Only the suites `run_isa.sh` runs are vendored, plus the RV64 test bodies the
 RV32 wrappers `#include` and the shared assembler macros:
@@ -15,7 +17,8 @@ RV32 wrappers `#include` and the shared assembler macros:
 | `isa/rv64ui/`, `isa/rv64ua/`, `isa/rv64uc/`, `isa/rv64mi/`, `isa/rv64si/` | only the test bodies those wrappers include (every other file was removed) |
 | `isa/macros/scalar/test_macros.h` | the shared `TEST_*` assembler macros |
 
-The sources are unmodified.
+The vendored files are byte-identical to that upstream commit; the only change
+to the tree is which files were kept.
 
 ## `compliance/env_p/`
 
@@ -32,5 +35,12 @@ the header's own comment:
   because the rv32mi wrappers map `RVTEST_RV64S` onto `RVTEST_RV32M`;
 - `link.ld` places the image at `0x8000_0000` (the SoC's `DRAM_BASE`).
 
-`encoding.h` is the unmodified riscv-tests header and is covered by the same
-BSD license.
+`encoding.h` is **not** the upstream riscv-tests header. The riscv-tests `env`
+submodule (riscv-test-env), which carries the full generated `encoding.h`, is
+not populated in the vendored tree, so this file hand-defines only the
+constants the vendored test sources and `riscv_test.h` actually use. The macro
+names and values are those of `riscv-test-env/encoding.h` and the RISC-V
+Privileged Architecture specification; because they are taken from that
+BSD-licensed header, the same 3-clause BSD license
+([`compliance/riscv-tests/LICENSE`](compliance/riscv-tests/LICENSE)) applies.
+The header says the same thing in its own comment.
