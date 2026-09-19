@@ -1,12 +1,16 @@
 // encoding.h -- reduced RISC-V encoding constants for the riscv-tests "p"
-// environment on Trishul.  The official riscv-tests env submodule
-// (riscv-test-env, which carries the full generated encoding.h) was not
-// available in the vendored tree, so this file defines only the constants the
-// vendored rv64ui/um/ua/uc/mi/si sources and riscv_test.h use.  Values follow
-// the RISC-V Privileged Architecture specification (same names and values as
-// riscv-test-env/encoding.h).
-#ifndef TRISHUL_ENCODING_H
-#define TRISHUL_ENCODING_H
+// environment on Sharanga.
+//
+// This is NOT the upstream riscv-tests encoding.h.  The riscv-tests env
+// submodule (riscv-test-env), which carries the full generated encoding.h, is
+// not populated in the vendored tree, so this file hand-defines only the
+// constants the vendored rv64ui/um/ua/uc/mi/si sources and riscv_test.h
+// actually use.  The macro names and values are those of
+// riscv-test-env/encoding.h and the RISC-V Privileged Architecture
+// specification; because they are taken from that BSD-licensed header, the
+// same 3-clause BSD license applies (see ../riscv-tests/LICENSE).
+#ifndef SHARANGA_ENCODING_H
+#define SHARANGA_ENCODING_H
 
 #define MSTATUS_SIE         0x00000002
 #define MSTATUS_MIE         0x00000008
