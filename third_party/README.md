@@ -37,10 +37,12 @@ the header's own comment:
 
 `encoding.h` is **not** the upstream riscv-tests header. The riscv-tests `env`
 submodule (riscv-test-env), which carries the full generated `encoding.h`, is
-not populated in the vendored tree, so this file hand-defines only the
-constants the vendored test sources and `riscv_test.h` actually use. The macro
-names and values are those of `riscv-test-env/encoding.h` and the RISC-V
-Privileged Architecture specification; because they are taken from that
-BSD-licensed header, the same 3-clause BSD license
+not populated in the vendored tree, so this file hand-defines the constants
+the vendored test sources and `riscv_test.h` need, together with the
+neighbouring constants of the same CSR groups (37 of its 63 macros are
+referenced in this repository; the rest complete those groups). The macro
+names follow `riscv-test-env/encoding.h` and the values are those of the
+RISC-V Privileged Architecture specification; because the names are taken from
+that BSD-licensed header, the same 3-clause BSD license
 ([`compliance/riscv-tests/LICENSE`](compliance/riscv-tests/LICENSE)) applies.
 The header says the same thing in its own comment.
