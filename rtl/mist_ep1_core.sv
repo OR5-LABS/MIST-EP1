@@ -1,12 +1,12 @@
 // ============================================================================
-// sharanga_core.sv — RV32IMAC + packed-SIMD vector extension, multi-cycle.
+// mist_ep1_core.sv — RV32IMAC + packed-SIMD vector extension, multi-cycle.
 //   'A' (atomics): LR.W/SC.W + all 9 AMO<op>.W via a MEM-stage read-modify-write
 //     (S_AMO_LD reads M[rs1], S_AMO_ST writes back; a reservation reg gates SC.W).
 //   'C' (compressed): 16-bit instructions expanded by the shared gandiva_rvc
 //     decompressor in fetch; a 2-word fetch buffer (S_FETCH2) handles 32-bit
 //     instructions that straddle a fetch-word boundary. PC steps by 2 or 4.
 //
-// Sharanga ("Shiva's bow") is the AstraV family's vector / data-parallel class —
+// MIST-EP1 ("Shiva's bow") is the AstraV family's vector / data-parallel class —
 // the archetype of the IISc I2SRV32-V systolic-vector core and RVV machines.
 // It is a multi-cycle scalar core (no pipeline hazards) with an 8 x 128-bit
 // vector register file and a 4-lane (4 x int32) SIMD datapath.
@@ -22,7 +22,7 @@
 // ============================================================================
 `include "gandiva_pkg.sv"
 
-module sharanga_core
+module mist_ep1_core
   import gandiva_pkg::*;
 #(
   parameter logic [XLEN-1:0] RESET_PC = 32'h0000_0000
@@ -305,7 +305,7 @@ module sharanga_core
   logic [31:0]  valu_scalar;
   logic         vwe;
   logic [4:0]   vrf_ra1, vrf_ra2, vrf_ra3, vrf_wa;
-  sharanga_vregfile u_vrf (
+  mist_ep1_vregfile u_vrf (
     .clk(clk), .va1(vrf_ra1), .va2(vrf_ra2), .va3(vrf_ra3),
     .vd1(vd1), .vd2(vd2), .vd3(vd3), .vd0(vd0),
     .vwe(vwe), .vwa(vrf_wa), .vwd(vwd)
@@ -316,12 +316,12 @@ module sharanga_core
   // lg=1 handles the odd (high) reg / elements 4..7. At LMUL=1, lg stays 0 and
   // there is a single beat. The vreg index for the current beat is base + lg.
   logic lg;   // current lane-group beat (0 or 1)
-  sharanga_valu u_valu (.vop(vop), .bank(funct7[1:0]), .a(vd1), .b(vd2),
+  mist_ep1_valu u_valu (.vop(vop), .bank(funct7[1:0]), .a(vd1), .b(vd2),
                       .y(valu_y), .scalar_y(valu_scalar));
 
   // ---- vregfile address muxing (legacy packed-SIMD vs RVV) -----------------
   // Legacy custom-0 path uses v0..v7 (low 3 bits). RVV uses full 5-bit indices:
-  //   OPIVV/OPMVV: vs1=instr[19:15], vs2=instr[24:20]. In sharanga_valu the
+  //   OPIVV/OPMVV: vs1=instr[19:15], vs2=instr[24:20]. In mist_ep1_valu the
   //   'a' operand is vd1 and 'b' is vd2; RVV computes elementwise on vs1,vs2 so
   //   we map vd1<-vs1 (rs1) and vd2<-vs2 (rs2) directly (already the wiring).
   // per-beat register index adds the lane-group offset. Arith uses the `lg`
@@ -937,7 +937,7 @@ module sharanga_core
   // ==========================================================================
   // RVFI retirement port (standard RISC-V Formal Interface).
   //
-  // Sharanga is a MULTI-CYCLE core: an instruction walks S_FETCH -> S_EXEC ->
+  // MIST-EP1 is a MULTI-CYCLE core: an instruction walks S_FETCH -> S_EXEC ->
   // (optional mem/md/vector states) and asserts `commit` for exactly one cycle
   // when it retires. At most one instruction retires per cycle, so a single
   // RVFI channel is exact — no multi-issue serialization is needed. RVFI is

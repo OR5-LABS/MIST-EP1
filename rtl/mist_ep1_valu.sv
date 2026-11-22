@@ -1,5 +1,5 @@
 // ============================================================================
-// sharanga_valu.sv — 4-lane (4 x int32) packed-SIMD vector ALU + reductions.
+// mist_ep1_valu.sv — 4-lane (4 x int32) packed-SIMD vector ALU + reductions.
 //
 // Op = { bank(funct7[1:0]), funct3 } — funct7 banks keep the original encoding
 // (bank 0) intact and add new lane ops backward-compatibly:
@@ -11,7 +11,7 @@
 //
 // All bit-selects live in continuous assigns (iverilog-12 discipline).
 // ============================================================================
-module sharanga_valu (
+module mist_ep1_valu (
   input  logic [2:0]   vop,        // funct3
   input  logic [1:0]   bank,       // funct7[1:0]
   input  logic [127:0] a,

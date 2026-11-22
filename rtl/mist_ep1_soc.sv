@@ -1,10 +1,10 @@
 // ============================================================================
-// sharanga_soc.sv — Minimal SoC wrapper for the multi-cycle Kavacha core.
+// mist_ep1_soc.sv — Minimal SoC wrapper for the multi-cycle Kavacha core.
 // Address map matches the family: IMEM @0, tohost @0x2000_0000, DRAM @0x8000_0000.
 // ============================================================================
 `include "gandiva_pkg.sv"
 
-module sharanga_soc
+module mist_ep1_soc
   import gandiva_pkg::*;
 #(
   parameter int unsigned IMEM_WORDS = 8192,
@@ -12,7 +12,7 @@ module sharanga_soc
   parameter logic [XLEN-1:0] DRAM_BASE   = 32'h8000_0000,
   parameter logic [XLEN-1:0] TOHOST_ADDR = 32'h2000_0000,
   // Core reset vector. The default 0 keeps the smoke / vector / RVFI images
-  // (linked at 0) byte-for-byte unaffected; tb_sharanga_isa.sv overrides it to
+  // (linked at 0) byte-for-byte unaffected; tb_mist_ep1_isa.sv overrides it to
   // DRAM_BASE so the official riscv-tests images, which link code and data
   // contiguously into one writable region, run out of DRAM.
   parameter logic [XLEN-1:0] RESET_PC    = 32'h0000_0000
@@ -36,7 +36,7 @@ module sharanga_soc
   logic            dmem_re, dmem_we;
   logic [3:0]      dmem_be;
 
-  sharanga_core #(.RESET_PC(RESET_PC)) u_core (
+  mist_ep1_core #(.RESET_PC(RESET_PC)) u_core (
     .clk(clk), .rst(rst),
     .imem_addr(imem_addr), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),

@@ -15,7 +15,7 @@ BUILD_DIR   := $(BENCH_DIR)/build
 V_BUILD_DIR := $(BUILD_DIR)/verilator
 SIM_DIR     := $(ROOT_DIR)/sim
 RESULTS_DIR := $(BENCH_DIR)/results
-MIST_EP1_RESULTS := $(RESULTS_DIR)/sharanga
+MIST_EP1_RESULTS := $(RESULTS_DIR)/mist_ep1
 
 COREMARK_SRC := $(BENCH_DIR)/coremark/upstream
 
@@ -81,18 +81,18 @@ VERILATOR_SV := \
     shared/gandiva/rtl/gandiva_immgen.sv \
     shared/gandiva/rtl/gandiva_branch.sv \
     shared/gandiva/rtl/gandiva_decode.sv \
-    rtl/sharanga_vregfile.sv \
-    rtl/sharanga_valu.sv \
-    rtl/sharanga_core.sv \
+    rtl/mist_ep1_vregfile.sv \
+    rtl/mist_ep1_valu.sv \
+    rtl/mist_ep1_core.sv \
     bench/verilator/bench_top.sv
 
 VERILATOR_CPP := verilator/main.cpp
 
 SIM_BIN := $(V_BUILD_DIR)/Vbench_top
 
-.PHONY: verilator verilator-sharanga
+.PHONY: verilator verilator-mist_ep1
 verilator: $(SIM_BIN)
-verilator-sharanga: $(SIM_BIN)
+verilator-mist_ep1: $(SIM_BIN)
 
 $(SIM_BIN): $(VERILATOR_SV:%=$(ROOT_DIR)/%) $(BENCH_DIR)/$(VERILATOR_CPP) | $(SIM_DIR)
 	@echo "[VERILATOR] Building MIST-EP1 simulation model..."

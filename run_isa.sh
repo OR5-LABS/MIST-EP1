@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_isa.sh -- build & run the OFFICIAL riscv-tests suites for Sharanga
+# run_isa.sh -- build & run the OFFICIAL riscv-tests suites for MIST-EP1
 # (RV32IMAC + Zicsr): rv32ui rv32um rv32ua rv32uc rv32mi via cycle-accurate Verilator.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -35,34 +35,34 @@ OUT=build/isa
 mkdir -p $OUT sim
 
 declare -A SKIP=(
-  [rv32ui/fence_i]="self-modifying code: sharanga_soc has separate instruction and data memories (imem/dram)"
+  [rv32ui/fence_i]="self-modifying code: mist_ep1_soc has separate instruction and data memories (imem/dram)"
   [rv32mi/pmpaddr]="PMP_REGIONS=0 in this configuration"
 )
 
-echo "== Building tb_sharanga_isa with Verilator =="
-if [ ! -x sim/Vtb_sharanga_isa ]; then
+echo "== Building tb_mist_ep1_isa with Verilator =="
+if [ ! -x sim/Vtb_mist_ep1_isa ]; then
   $VERILATOR --binary --timing -Wno-lint -Wno-UNOPTFLAT -Wno-fatal \
     -I"$G" -Irtl \
     "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
     "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
     "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" "$G/gandiva_decode.sv" \
-    rtl/sharanga_vregfile.sv rtl/sharanga_valu.sv rtl/sharanga_core.sv \
-    rtl/sharanga_soc.sv tb/tb_sharanga_isa.sv --top-module tb_sharanga_isa \
-    -o "$(pwd)/sim/Vtb_sharanga_isa" > $OUT/verilator_build.log 2>&1 || true
+    rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
+    rtl/mist_ep1_soc.sv tb/tb_mist_ep1_isa.sv --top-module tb_mist_ep1_isa \
+    -o "$(pwd)/sim/Vtb_mist_ep1_isa" > $OUT/verilator_build.log 2>&1 || true
 fi
 
 SIM_RUNNER=""
-if [[ -x sim/Vtb_sharanga_isa ]]; then
-  SIM_RUNNER="./sim/Vtb_sharanga_isa"
+if [[ -x sim/Vtb_mist_ep1_isa ]]; then
+  SIM_RUNNER="./sim/Vtb_mist_ep1_isa"
 else
   echo "Verilator binary not found, falling back to Icarus..."
-  "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_sharanga_isa \
+  "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_mist_ep1_isa \
     "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
     "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
     "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" \
-    rtl/sharanga_vregfile.sv rtl/sharanga_valu.sv rtl/sharanga_core.sv \
-    rtl/sharanga_soc.sv tb/tb_sharanga_isa.sv > $OUT/iverilog.log 2>&1
-  SIM_RUNNER="$VVP sim/tb_sharanga_isa"
+    rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
+    rtl/mist_ep1_soc.sv tb/tb_mist_ep1_isa.sv > $OUT/iverilog.log 2>&1
+  SIM_RUNNER="$VVP sim/tb_mist_ep1_isa"
 fi
 
 build_one() {

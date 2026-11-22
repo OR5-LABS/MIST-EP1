@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-checking VECTOR smoke for Sharanga (RV32IM + packed-SIMD custom-0).
+"""Self-checking VECTOR smoke for MIST-EP1 (RV32IM + packed-SIMD custom-0).
 
 Verifies the 4-lane vector unit end-to-end: VLOAD/VSTORE (128-bit burst),
 VADD/VSUB/VMUL/VXOR lane-wise ops, VDOT reduction, and VMV.X.S. Expected

@@ -1,15 +1,15 @@
 // riscv_test.h -- riscv-tests "p" (physical memory, no virtual memory)
-// environment, adapted for the Sharanga SoC.  Structure and semantics follow
+// environment, adapted for the MIST-EP1 SoC.  Structure and semantics follow
 // riscv-test-env/p/riscv_test.h (BSD license, see ../riscv-tests/LICENSE):
 // the same reset sequence (clear x1-x31, satp=0, open PMP entry 0, no
 // delegation, trap_vector with weak mtvec_handler/stvec_handler hooks) and the
 // same ecall-based pass/fail protocol.
 //
-// Sharanga-specific changes:
+// MIST-EP1-specific changes:
 //   * RV32: the tohost result is written with a 32-bit `sw` (the SoC tohost
 //     register is one XLEN=32 word).
 //   * Results go to the SoC's memory-mapped tohost register at 0x2000_0000,
-//     which tb/tb_sharanga_isa.sv watches, instead of a tohost symbol polled
+//     which tb/tb_mist_ep1_isa.sv watches, instead of a tohost symbol polled
 //     by a host.  PASS writes 1, FAIL writes (TESTNUM<<1)|1, an unexpected
 //     trap writes TESTNUM|1337.
 //   * The image is linked at 0x8000_0000 (SoC DRAM_BASE) -- see link.ld.
@@ -20,7 +20,7 @@
 
 #include "encoding.h"
 
-#define SHARANGA_TOHOST 0x20000000
+#define MIST_EP1_TOHOST 0x20000000
 
 //-----------------------------------------------------------------------
 // Begin Macro
@@ -166,8 +166,8 @@ handle_exception:                                                       \
         /* some unhandlable exception occurred */                       \
   1:    ori TESTNUM, TESTNUM, 1337;                                     \
   write_tohost:                                                         \
-        /* Sharanga: 32-bit store to the SoC tohost register */         \
-        li t5, SHARANGA_TOHOST;                                         \
+        /* MIST-EP1: 32-bit store to the SoC tohost register */         \
+        li t5, MIST_EP1_TOHOST;                                         \
         sw TESTNUM, 0(t5);                                              \
         j write_tohost;                                                 \
 reset_vector:                                                           \

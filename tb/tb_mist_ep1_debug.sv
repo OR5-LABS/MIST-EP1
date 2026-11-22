@@ -1,10 +1,10 @@
 // ============================================================================
-// tb_sharanga_debug.sv — self-checking RISC-V Debug-Module testbench for the
-// multi-cycle Sharanga (RV32IMAC + vector) core.  Build with -DRISCV_DEBUG:
-//   iverilog -g2012 -DRISCV_DEBUG ... tb/tb_sharanga_debug.sv
-//   vvp sim/tb_sharanga_debug            (add +NEG=1 for the negative control)
+// tb_mist_ep1_debug.sv — self-checking RISC-V Debug-Module testbench for the
+// multi-cycle MIST-EP1 (RV32IMAC + vector) core.  Build with -DRISCV_DEBUG:
+//   iverilog -g2012 -DRISCV_DEBUG ... tb/tb_mist_ep1_debug.sv
+//   vvp sim/tb_mist_ep1_debug            (add +NEG=1 for the negative control)
 //
-// Sharanga exposes a DIRECT Debug-Module abstract interface (dbg_haltreq /
+// MIST-EP1 exposes a DIRECT Debug-Module abstract interface (dbg_haltreq /
 // dbg_resumereq / dbg_ar_* — no on-core JTAG TAP), so this TB drives those
 // ports directly rather than bit-banging a scan chain.  It exercises the full
 // minimal-but-real DM contract on a REAL running program:
@@ -29,7 +29,7 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_sharanga_debug;
+module tb_mist_ep1_debug;
   localparam int XLEN = 32;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
@@ -55,7 +55,7 @@ module tb_sharanga_debug;
   logic [31:0]       dbg_ar_wdata, dbg_ar_rdata;
   logic              dbg_ar_done;
 
-  sharanga_core dut (
+  mist_ep1_core dut (
     .clk(clk), .rst(rst),
     .imem_addr(imem_addr), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),
