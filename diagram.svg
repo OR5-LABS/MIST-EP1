@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" font-family="Helvetica, Arial, sans-serif" font-size="14">
+<defs>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d62828"/></marker>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d3557"/></marker>
+</defs>
+<rect width="960" height="440" fill="#ffffff"/>
+<text transform="translate(30 220) rotate(-90)" text-anchor="middle" font-size="24" font-weight="bold" fill="#111">MIST-EP1 (RV32IMAC + Vector)</text>
+<g transform="translate(35 0)">
+
+<!-- return arcs -->
+<path d="M510 65 V36 H90 V150" fill="none" stroke="#d62828" stroke-width="2.5" marker-end="url(#r)"/>
+<text x="300" y="30" text-anchor="middle" fill="#d62828" font-weight="bold">LOAD / STORE / AMO done → next instruction</text>
+
+<path d="M290 150 C275 90 140 90 115 150" fill="none" stroke="#d62828" stroke-width="2.5" marker-end="url(#r)"/>
+<text x="200" y="82" text-anchor="middle" fill="#d62828" font-weight="bold">ALU / branch / custom-0 SIMD / trap</text>
+
+<path d="M510 260 V330 H140 V212" fill="none" stroke="#d62828" stroke-width="2.5" marker-end="url(#r)"/>
+<text x="325" y="345" text-anchor="middle" fill="#d62828" font-weight="bold">MD (mul/div) done → next instruction</text>
+
+<path d="M510 380 V415 H80 V212" fill="none" stroke="#d62828" stroke-width="2.5" marker-end="url(#r)"/>
+<text x="295" y="425" text-anchor="middle" fill="#d62828" font-weight="bold">Vector Burst (VLD/VST 4-word) done → next instruction</text>
+
+<!-- forward transitions -->
+<line x1="172" y1="180" x2="238" y2="180" stroke="#111" stroke-width="2.5" marker-end="url(#k)"/>
+<line x1="342" y1="162" x2="456" y2="95" stroke="#111" stroke-width="2.5" marker-end="url(#k)"/>
+<text x="410" y="112" text-anchor="end" font-weight="bold" fill="#111" transform="rotate(-18 410 112)">load / store / AMO</text>
+
+<line x1="342" y1="190" x2="456" y2="235" stroke="#111" stroke-width="2.5" marker-end="url(#k)"/>
+<text x="380" y="222" text-anchor="start" font-weight="bold" fill="#111" transform="rotate(18 380 222)">int mul / div</text>
+
+<line x1="310" y1="212" x2="456" y2="365" stroke="#111" stroke-width="2.5" marker-end="url(#k)"/>
+<text x="360" y="300" text-anchor="start" font-weight="bold" fill="#111" transform="rotate(35 360 300)">vector load / store</text>
+
+<!-- States -->
+<g transform="translate(68 150)">
+  <rect width="104" height="62" rx="8" fill="#e8f4f8" stroke="#1d3557" stroke-width="2"/>
+  <text x="52" y="28" text-anchor="middle" font-weight="bold" fill="#1d3557">FETCH</text>
+  <text x="52" y="46" text-anchor="middle" font-size="12" fill="#555">RVC decompress</text>
+</g>
+
+<g transform="translate(238 150)">
+  <rect width="104" height="62" rx="8" fill="#e8f4f8" stroke="#1d3557" stroke-width="2"/>
+  <text x="52" y="28" text-anchor="middle" font-weight="bold" fill="#1d3557">EXEC</text>
+  <text x="52" y="46" text-anchor="middle" font-size="12" fill="#555">ALU &amp; Decode</text>
+</g>
+
+<g transform="translate(456 65)">
+  <rect width="112" height="62" rx="8" fill="#fdf0ed" stroke="#d62828" stroke-width="2"/>
+  <text x="56" y="26" text-anchor="middle" font-weight="bold" fill="#d62828">MEM</text>
+  <text x="56" y="44" text-anchor="middle" font-size="11" fill="#777">LOAD/STORE/AMO</text>
+</g>
+
+<g transform="translate(456 215)">
+  <rect width="112" height="62" rx="8" fill="#fdf0ed" stroke="#d62828" stroke-width="2"/>
+  <text x="56" y="26" text-anchor="middle" font-weight="bold" fill="#d62828">MD</text>
+  <text x="56" y="44" text-anchor="middle" font-size="11" fill="#777">Mul/Div (iterative)</text>
+</g>
+
+<g transform="translate(456 345)">
+  <rect width="112" height="62" rx="8" fill="#fdf0ed" stroke="#d62828" stroke-width="2"/>
+  <text x="56" y="26" text-anchor="middle" font-weight="bold" fill="#d62828">VLD / VST</text>
+  <text x="56" y="44" text-anchor="middle" font-size="11" fill="#777">4-beat 128b Burst</text>
+</g>
+
+<!-- Side Box: Features -->
+<g transform="translate(630 65)">
+  <rect width="250" height="320" rx="10" fill="#f8f9fa" stroke="#6c757d" stroke-width="1.5"/>
+  <text x="125" y="30" text-anchor="middle" font-weight="bold" font-size="16" fill="#1d3557">MIST-EP1 Architecture</text>
+  <line x1="20" y1="45" x2="230" y2="45" stroke="#ccc" stroke-width="1"/>
+  <text x="25" y="70" font-size="13" fill="#333">• Base: RV32IMAC_Zicsr</text>
+  <text x="25" y="95" font-size="13" fill="#333">• Microarch: Multi-Cycle FSM</text>
+  <text x="25" y="120" font-size="13" fill="#333">• Vector Unit: 4 x int32 lanes</text>
+  <text x="25" y="145" font-size="13" fill="#333">• Vector Regs: 32 x 128-bit</text>
+  <text x="25" y="170" font-size="13" fill="#333">• Custom SIMD: VADD, VSUB,</text>
+  <text x="35" y="190" font-size="12" fill="#555">VMUL, VXOR, VDOT, VMV</text>
+  <text x="25" y="215" font-size="13" fill="#333">• RVV 1.0 Subset: VLEN=128</text>
+  <text x="35" y="235" font-size="12" fill="#555">SEW=32, LMUL in {1,2}</text>
+  <text x="25" y="260" font-size="13" fill="#333">• Verilator Benchmark Suite</text>
+  <text x="25" y="285" font-size="13" fill="#333">• Memory: 64KB IMEM / DRAM</text>
+</g>
+
+</g>
+</svg>

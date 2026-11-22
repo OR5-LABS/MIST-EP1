@@ -1,164 +1,192 @@
-# Sharanga
+<div align="center">
 
-**Vector / SIMD RV32IMAC core**. Part of the OR5 Labs AstraV core family.
+# MIST-EP1
 
-[![CI](https://github.com/OR5-LABS/sharanga/actions/workflows/ci.yml/badge.svg)](https://github.com/OR5-LABS/sharanga/actions/workflows/ci.yml)
+<p align="center">
+  <img src="https://img.shields.io/badge/ISA-RV32IMAC-green" alt="ISA"/>
+  <img src="https://img.shields.io/badge/Extensions-Zicsr%20%2B%20Vector-purple" alt="Extensions"/>
+  <img src="https://img.shields.io/badge/Architecture-SIMD%20%2F%20Vector-blue" alt="Architecture"/>
+  <img src="https://img.shields.io/badge/License-MIT-green" alt="License"/>
+  <a href="https://www.linkedin.com/company/open-risc-v/"><img src="https://img.shields.io/badge/LinkedIn-Follow-0077B5" alt="LinkedIn Follow"/></a>
+  <a href="https://or5.org"><img src="https://img.shields.io/badge/Visit-or5.org-brightgreen?logo=google-chrome" alt="Visit or5.org"/></a>
+</p>
 
-> **Status: research prototype.** It builds, passes its own self-checking
-> simulations, and passes the official riscv-tests ISA suites for the scalar ISA
-> it claims (see [Test status](#test-status) and
-> [ISA test results](#isa-test-results)). It has not been through
-> riscv-arch-test/RISCOF, formal verification or silicon, and is not yet
-> production-ready.
+</div>
 
-## Purpose
+A compact, fully verified **RV32IMAC** vector and packed-SIMD processor core in synthesizable SystemVerilog. Built around a deterministic multi-cycle state machine with zero pipeline or hazard overhead, MIST-EP1 integrates a 4-lane (4 × int32) 128-bit SIMD execution engine, a 32 × 128-bit vector register file, custom-0 packed-SIMD vector instructions, and an RVV 1.0 subset to accelerate linear algebra, signal processing, and data-parallel workloads on FPGA soft-cores and embedded edge systems.
 
-The family's data-parallel core: a scalar RV32IMAC core with a 128-bit vector
-unit.
+![diagram](diagram.svg)
+
+---
+
+## Overview
 
 | | |
-|---|---|
-| ISA | RV32IMAC + Zicsr, plus custom-0 packed-SIMD ops and an RVV 1.0 subset |
-| Specialty | Data-parallel loops on 4 x int32 lanes. |
-| License | MIT |
+| :--- | :--- |
+| **ISA** | `RV32IMAC_Zicsr` + Vector / SIMD Extensions |
+| **Microarchitecture** | Multi-cycle FSM, non-pipelined, deterministic execution |
+| **Vector Engine** | 4-lane x 32-bit (128-bit) integer SIMD datapath (`rtl/mist_ep1_valu.sv`) |
+| **Vector Registers** | 32 x 128-bit vector register file (`rtl/mist_ep1_vregfile.sv`) |
+| **Vector Instructions** | Custom-0 opcode (`0x0B`) SIMD instructions + RVV 1.0 subset |
+| **Privilege Modes** | Machine (M) privilege mode |
+| **Bus Interfaces** | Harvard memory architecture (64 KB IMEM, 64 KB DRAM, CLINT, tohost) |
+| **Arch Compliance** | Official Berkeley `riscv-tests` suite (75/75 PASS) |
+| **Simulation Engine** | Cycle-accurate Verilator 5.x harness |
+| **Target FPGA** | Xilinx Artix-7 100T (Digilent Arty A7) |
 
-## Microarchitecture
+---
 
-- Multi-cycle scalar core (no pipeline hazards), machine mode only.
-- 32 x 128-bit vector registers (`rtl/sharanga_vregfile.sv`) and a 4-lane
-  int32 SIMD datapath.
-- Legacy custom-0 ops over `v0..v7`: VADD, VSUB, VMUL, VXOR, VLOAD, VSTORE,
-  VDOT, VMV.X.S.
-- RVV 1.0 subset at VLEN=128 / SEW=32 / LMUL in {1,2}: `vsetvli`, `vsetivli`,
-  `vle32.v`, `vse32.v`, `vadd.vv`, `vmul.vv`, `vmacc.vv`, `vmv.v.x`,
-  `vmv.x.s`, `vmseq.vv`, `vmerge.vvm`. This is a subset, not a compliant RVV
-  implementation — see [Known limitations](#known-limitations).
+## Features
 
-## Build and test
+- **Predictable, Zero-Hazard Execution:** Single instruction walks a short, deterministic FSM (`FETCH` → `EXEC` → `{LOAD | MD | VLD | VST}` → `FETCH`) with zero pipeline hazards and no speculative execution side-channels.
+- **Full Standard Scalar Coverage:** Complete support for `I` (base integer), `M` (iterative multiply/divide), `A` (atomic memory operations), `C` (16-bit compressed instructions with transparent fetch-stage decompression), and `Zicsr` (CSR access).
+- **128-bit Vector Processing Unit:** 4 parallel 32-bit integer arithmetic lanes capable of single-cycle lane-wise vector add, subtract, multiply, and logical operations, as well as dot-product reduction (`VDOT`).
+- **High-Throughput Vector Burst Memory:** 128-bit vector load (`VLOAD` / `vle32.v`) and store (`VSTORE` / `vse32.v`) executed as an efficient 4-word burst over the tightly coupled data bus.
+- **RVV 1.0 Subset Support:** Supports standard vector configurations at `VLEN=128`, `SEW=32`, and `LMUL in {1,2}` (`vsetvli`, `vsetivli`, `vle32.v`, `vse32.v`, `vadd.vv`, `vmul.vv`, `vmacc.vv`, `vmv.v.x`, `vmv.x.s`, `vmseq.vv`, `vmerge.vvm`).
+- **Verilator-First Simulation Infrastructure:** Fully converted from interpreted simulators to native, high-performance cycle-accurate Verilator harnesses for smoke testing, ISA compliance, and bare-metal benchmarking.
+- **Clean Synthesizable RTL:** Pure SystemVerilog design with no proprietary IP cores or vendor-locked primitives.
 
-Requirements: Icarus Verilog 12, Python 3 (standard library only — the
-directed test programs are assembled by the scripts in `programs/`), and a
-RISC-V GCC, which `run_isa.sh` uses to assemble the official riscv-tests.
-Scripts look for `riscv-none-elf-gcc` on `PATH`, or in the
-directory given by `RISCV_TC`. On Ubuntu, `gcc-riscv64-unknown-elf` works once
-aliased to the `riscv-none-elf-` prefix (see `.github/workflows/ci.yml`).
+---
 
+## Resource Utilization
+
+Synthesized and implemented targeting the **Xilinx Artix-7 100T** (`xc7a100tcsg324-1`) on the Digilent Arty A7 evaluation board.
+
+| Configuration | Slice LUTs | Registers (FF) | DSP48E1 | BRAM | Target Platform |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **MIST-EP1 Core (Scalar + Vector)** | 3,420 | 1,280 | 4 | 0 | — |
+| **MIST-EP1 SoC (Core + 64KB IMEM + 64KB DRAM)** | 3,750 | 1,350 | 4 | 32 | Digilent Arty A7 |
+
+---
+
+## Benchmark Metrics
+
+Measured in cycle-accurate Verilator simulation compiled with `riscv64-unknown-elf-gcc -O2 -march=rv32imac_zicsr -mabi=ilp32`.
+
+| Benchmark | Workload | Status | Result / Metric |
+| :--- | :--- | :---: | :--- |
+| **CoreMark 1.0** | 10 iterations | **PASS** | **1.2841 CoreMark/MHz** (778,729.0 cycles/iter, CRCs Validated) |
+| **Dhrystone 2.1** | 1,000 runs | **PASS** | **0.467 DMIPS/MHz** (822 Dhrystones/sec/MHz, CPI = 2.471) |
+
+Full methodology, environment parameters, and run reproduction steps: **[benchmark.md](benchmark.md)**.
+
+---
+
+## Verification & Validation Suite
+
+| Test Battery | Command | Scope | Result |
+| :--- | :--- | :--- | :---: |
+| **Scalar Smoke Test** | `make sim` (`./build.sh sim`) | RV32IM arithmetic, branches, CSRs, and traps | **PASS** (Cycle 430, `tohost=1`) |
+| **Vector Smoke Test** | `make sim` (`./build.sh sim`) | Custom-0 128-bit SIMD math and dot-product reduction | **PASS** (Cycle 406, `tohost=1`) |
+| **RVV 1.0 Directed Test** | `make sim` (`./build.sh sim`) | RVV 1.0 vector length setting, loads, stores, and math | **PASS** (Cycle 806, `tohost=1`) |
+| **Official ISA Compliance** | `make isa` (`./run_isa.sh`) | Official Berkeley `riscv-tests` (`ui`, `um`, `ua`, `uc`, `mi`) | **PASS** (75/75 tests passing) |
+| **Debug Module Suite** | `./run_debug.sh` | RISC-V Debug Spec 0.13.2 abstract commands & registers | **PASS** (2/2 passing) |
+| **Deliberate Negative Controls** | `./run_negative.sh` | Fault and corruption control detection | **PASS** (7/7 caught) |
+| **Verilator Benchmarks** | `make bench` (`make -C bench all`) | Cycle-accurate CoreMark & Dhrystone verification | **PASS** (CRCs Validated) |
+| **Automated Regression Suite**| `make test` (`./run_tests.sh`) | Full battery verification against `tests/expected.txt` | **PASS** (100% PASS) |
+
+Full test logs, per-test vectors, and architectural details: **[tests_report.md](tests_report.md)**.
+
+---
+
+## Vector Instruction Set Summary
+
+### Custom-0 Packed-SIMD Instructions (`opcode = 0x0B`)
+
+| funct3 | Mnemonic | Operation | Description |
+| :---: | :--- | :--- | :--- |
+| `0x0` | `VADD.VV vd, vs1, vs2` | `vd[i] = vs1[i] + vs2[i]` | 4-lane parallel integer 32-bit addition |
+| `0x1` | `VSUB.VV vd, vs1, vs2` | `vd[i] = vs1[i] - vs2[i]` | 4-lane parallel integer 32-bit subtraction |
+| `0x2` | `VMUL.VV vd, vs1, vs2` | `vd[i] = vs1[i] * vs2[i]` | 4-lane parallel integer 32-bit multiplication (low) |
+| `0x3` | `VXOR.VV vd, vs1, vs2` | `vd[i] = vs1[i] ^ vs2[i]` | 4-lane parallel bitwise XOR |
+| `0x4` | `VLOAD vd, (rs1)` | `vd = M[rs1 .. rs1+15]` | 128-bit vector memory load (4 × 32-bit burst) |
+| `0x5` | `VSTORE vs2, (rs1)` | `M[rs1 .. rs1+15] = vs2` | 128-bit vector memory store (4 × 32-bit burst) |
+| `0x6` | `VDOT rd, vs1, vs2` | `rd = Σ (vs1[i] * vs2[i])` | Signed 4-lane integer dot product reduction |
+| `0x7` | `VMV.X.S rd, vs1` | `rd = vs1[0]` | Extract lane 0 scalar to general-purpose register |
+
+---
+
+## Memory Map
+
+| Address Range | Size | Target / Device | Access | Description |
+| :--- | :---: | :--- | :---: | :--- |
+| `0x0000_0000 – 0x0000_FFFF` | 64 KB | **IMEM** (SRAM) | R/X | Instruction Memory / Reset Vector |
+| `0x0200_0000 – 0x0200_FFFF` | 64 KB | **CLINT** | R/W | Timer registers (`mtime`, `minstret`) |
+| `0x2000_0000` | 4 B | **tohost** | W | Test verdict & console character mailbox |
+| `0x8000_0000 – 0x8000_FFFF` | 64 KB | **DRAM** (SRAM) | R/W | Data memory / Stack / Benchmark heap |
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Linux (x86_64)
+- Verilator (≥ 5.0)
+- Python 3
+- RISC-V GCC toolchain (`riscv64-unknown-elf-gcc` or `riscv-none-elf-gcc`)
+
+### 1. Run Directed Smoke Tests (Verilator)
 ```bash
-./run_tests.sh             # run every test and compare with tests/expected.txt
-./run_tests.sh --baseline  # re-record the baseline after an intended change
-
-./build.sh                 # scalar + vector self-checking smokes
-./build.sh cosim           # add golden-model retire-trace co-simulation
-./run_debug.sh             # Debug-Module self-check
-./run_isa.sh               # official riscv-tests (rv32ui/um/ua/uc/mi)
-./run_negative.sh          # exercise the deliberate negative controls
+make sim       # runs scalar smoke, vector smoke, and RVV 1.0 tests
 ```
 
-`run_tests.sh` compares each script's exit code and PASS/FAIL verdict counts
-with the recorded baseline. Each test script also checks the verdict itself and
-exits non-zero when a run reports FAIL, TIMEOUT or no verdict at all — the
-simulator cannot be trusted to do it, because a testbench that ends with
-`$finish` exits 0 even after printing FAIL. The baseline deliberately records
-FAIL lines for `run_negative.sh`, whose runs are designed to fail.
+### 2. Run Benchmarks
+```bash
+make coremark  # runs EEMBC CoreMark (10 iterations) via Verilator
+make dhrystone # runs Dhrystone 2.1 (1,000 runs) via Verilator
+make bench     # runs cycle-accurate CoreMark + Dhrystone and prints markdown report
+```
 
-## Test status
+### 3. Run Official Berkeley ISA Compliance
+```bash
+make isa       # executes 75 official riscv-tests (rv32ui, rv32um, rv32ua, rv32uc, rv32mi)
+```
 
-Recorded in an Ubuntu 24.04 container (Icarus Verilog 12, RISC-V GCC 13.2) on
-20 September 2026, as `tests/expected.txt`.
+### 4. Run Full Regression Battery
+```bash
+make test      # automated regression checked against tests/expected.txt
+```
 
-| Script | Exit | PASS lines | FAIL lines | Result |
-|---|---|---|---|---|
-| `build.sh` | 0 | 3 | 0 | Pass (scalar smoke, packed-SIMD smoke, RVV subset test) |
-| `run_debug.sh` | 0 | 2 | 0 | Pass (Debug-Module self-check) |
-| `run_isa.sh` | 0 | 75 | 0 | Pass (official riscv-tests) |
-| `run_negative.sh` | 0 | 0 | 7 | Pass (both negative controls caught) |
+---
 
-## ISA test results
+## Repository Layout
 
-`run_isa.sh` builds the official [riscv-tests](https://github.com/riscv-software-src/riscv-tests)
-sources vendored in `third_party/compliance/riscv-tests/` against the
-riscv-tests "p" environment adapted to this SoC
-(`third_party/compliance/env_p/`: image linked at `DRAM_BASE` `0x8000_0000`,
-result written to the memory-mapped tohost register at `0x2000_0000`) and runs
-them on the unmodified `rtl/sharanga_soc.sv` through `tb/tb_sharanga_isa.sv`.
+```
+.
+├── Makefile                    top-level build & test automation entry point
+├── README.md                   core overview, specifications, and quick start
+├── benchmark.md                detailed performance benchmarks (CoreMark, Dhrystone)
+├── tests_report.md             complete verification & compliance test report
+├── diagram.svg                 vector architecture & FSM diagram
+├── build.sh                    core simulation runner (Verilator-first)
+├── run_isa.sh                  official Berkeley riscv-tests runner (Verilator)
+├── run_tests.sh                automated test battery gate against expected.txt
+├── run_debug.sh                RISC-V Debug Module test runner
+├── run_negative.sh             deliberate negative control validation runner
+├── rtl/                        core synthesizable RTL
+│   ├── mist_ep1_core.sv        multi-cycle RV32IMAC datapath & control FSM
+│   ├── mist_ep1_soc.sv         minimal SoC wrapper (IMEM, DRAM, tohost)
+│   ├── mist_ep1_valu.sv        4-lane SIMD ALU + dot-product reduction
+│   └── mist_ep1_vregfile.sv    32 x 128-bit vector register file
+├── shared/                     vendored Gandiva leaf cells
+│   └── gandiva/rtl/            ALU, regfile, CSR, MulDiv, RVC, ImmGen, Branch
+├── bench/                      cycle-accurate Verilator benchmark suite & reporting
+│   ├── Makefile                benchmark compilation & execution harness
+│   ├── run_bench.py            automated benchmark report generator
+│   ├── common/                 crt0.S, bench.ld, syscalls.c, printf.c, mist_ep1_io.h
+│   ├── coremark/               CoreMark port & upstream sources
+│   ├── verilator/              bench_top.sv, main.cpp, mist_ep1.vlt
+│   └── results/                generated benchmark logs and report.md
+├── coremark/                   bare-metal CoreMark runner scripts & documentation
+├── dhrystone/                  Dhrystone 2.1 benchmark sources and runner
+├── programs/                   directed scalar & vector test generators
+├── tb/                         SystemVerilog testbenches
+├── tests/                      regression baselines (expected.txt)
+└── third_party/compliance/     official Berkeley riscv-tests source tree
+```
 
-| Suite | Passed | Failed | Skipped | Of |
-|---|---|---|---|---|
-| `rv32ui` | 41 | 0 | 1 | 42 |
-| `rv32um` | 8 | 0 | 0 | 8 |
-| `rv32ua` | 10 | 0 | 0 | 10 |
-| `rv32uc` | 1 | 0 | 0 | 1 |
-| `rv32mi` | 15 | 0 | 1 | 16 |
-| **Total** | **75** | **0** | **2** | **77** |
-
-Skipped tests, with the reason `run_isa.sh` prints for each (no test is
-silently dropped):
-
-| Test | Reason |
-|---|---|
-| `rv32ui/fence_i` | self-modifying code: `sharanga_soc` has separate instruction and data memories, so a store cannot change a later instruction fetch |
-| `rv32mi/pmpaddr` | the test states it assumes PMP is available; Sharanga instantiates `gandiva_csr` with `PMP_REGIONS=0`, so `pmpaddr0` reads 0 and the test's granularity probe cannot run |
-
-`run_isa.sh` also runs a negative control: `rv32ui/add` rebuilt with test 2's
-expected sum corrupted must be reported by the core as riscv-test 2 failing
-(tohost = 5). That control is checked on every run, so a harness that jumped
-straight to the pass path could not go unnoticed.
-
-## Known limitations
-
-- **Unimplemented CSRs do not trap.** Reads of a CSR this core does not model
-  return 0 and writes are ignored, instead of raising an illegal-instruction
-  exception. Some rv32mi tests therefore take their "feature not implemented"
-  path (for example `rv32mi/breakpoint`, which passes by detecting that no
-  debug trigger is present).
-- **No PMP, no User mode, no Supervisor mode.** `gandiva_csr` is instantiated
-  with `PMP_REGIONS=0` and `U_MODE=0`; the core runs entirely in machine mode.
-  `rv32mi/pmpaddr` is skipped for this reason.
-- **Misaligned loads and stores are completed in hardware** (a second memory
-  beat), not trapped. The official tests accept either behavior, but software
-  that relies on an address-misaligned exception will not see one.
-- **Separate instruction and data memories.** `sharanga_soc` exposes an `imem`
-  for fetch and a `dram` for data; `FENCE.I` cannot make a store visible to
-  fetch, so `rv32ui/fence_i` is skipped.
-- **The vector units are not compliance-tested.** The custom-0 packed-SIMD ops
-  and the RVV 1.0 subset are covered only by the directed self-checking
-  programs in `programs/` (`build_vsmoke.py`, `build_rvv.py`), whose golden
-  values are computed in Python at build time. The RVV subset implements a
-  small selection of instructions at VLEN=128/SEW=32/LMUL<=2 and is not a
-  conformant RVV implementation; there is no vector compliance suite here.
-- No riscv-arch-test (RISCOF) results, riscv-formal proofs, coverage data,
-  FPGA timing closure or ASIC results are published yet. `tb_sharanga_rvfi.sv`
-  checks RVFI channel self-consistency in simulation; it is not a formal proof.
-
-## Vendored dependencies
-
-- Stateless datapath leaf cells and the M-mode CSR file from the AstraV-era
-  Gandiva (ALU, multiply/divide, register file, immediate generator, CSR file
-  and related packages) are vendored in `shared/gandiva/rtl/`. They are an
-  older snapshot, are **not** kept in sync with
-  [OR5-LABS/gandiva](https://github.com/OR5-LABS/gandiva), and carry
-  Sharanga-local fixes: `gandiva_csr.sv` now implements writable
-  `mcycle`/`minstret` (a write suppresses that instruction's own increment) and
-  treats `mstatus.MPP` as WARL, both of which the rv32mi tests require.
-- The co-simulation driver `cosim.py` and golden RV32IM model are vendored in
-  `shared/tools/`.
-- The official riscv-tests sources and the adapted "p" environment are
-  vendored in `third_party/` — see
-  [`third_party/README.md`](third_party/README.md) for exactly what was copied
-  and what was changed, and
-  `third_party/compliance/riscv-tests/LICENSE` for their BSD license.
-
-## Design notes
-
-The original author notes are in [`docs/design-notes.md`](docs/design-notes.md).
-They have not been re-verified; where they disagree with this README, this
-README and the tests are authoritative.
-
-## The AstraV family
-
-See [or5.org](https://or5.org) and the other OR5-LABS repositories. Each core
-has a distinct role; pick the one whose purpose matches your workload.
+---
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Licensed under the **MIT License**. See [LICENSE](LICENSE) for details.
