@@ -168,8 +168,8 @@ make test      # automated regression checked against tests/expected.txt
 │   ├── mist_ep1_soc.sv         minimal SoC wrapper (IMEM, DRAM, tohost)
 │   ├── mist_ep1_valu.sv        4-lane SIMD ALU + dot-product reduction
 │   └── mist_ep1_vregfile.sv    32 x 128-bit vector register file
-├── shared/                     vendored Gandiva leaf cells
-│   └── gandiva/rtl/            ALU, regfile, CSR, MulDiv, RVC, ImmGen, Branch
+├── shared/                     vendored Three-SIPP-ESR leaf cells
+│   └── three_sipp_esr/rtl/            ALU, regfile, CSR, MulDiv, RVC, ImmGen, Branch
 ├── bench/                      cycle-accurate Verilator benchmark suite & reporting
 │   ├── Makefile                benchmark compilation & execution harness
 │   ├── run_bench.py            automated benchmark report generator

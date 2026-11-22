@@ -6,7 +6,7 @@
 //     decompressor in fetch; a 2-word fetch buffer (S_FETCH2) handles 32-bit
 //     instructions that straddle a fetch-word boundary. PC steps by 2 or 4.
 //
-// MIST-EP1 ("Shiva's bow") is the AstraV family's vector / data-parallel class —
+// MIST-EP1 ("Shiva's bow") is the OR5 family's vector / data-parallel class —
 // the archetype of the IISc I2SRV32-V systolic-vector core and RVV machines.
 // It is a multi-cycle scalar core (no pipeline hazards) with an 8 x 128-bit
 // vector register file and a 4-lane (4 x int32) SIMD datapath.
@@ -412,7 +412,7 @@ module mist_ep1_core
   // vmv.x.s : element 0 of vs2 -> GPR rd
   wire [31:0] rvv_vmvxs_val = s2_0;
 
-  // ---- scalar decode (verbatim from verified Gandiva decoder + CUSTOM0) ----
+  // ---- scalar decode (verbatim from verified Three-SIPP-ESR decoder + CUSTOM0) ----
   alu_op_e d_alu_op; br_op_e d_br_op; md_op_e d_md_op; wb_sel_e d_wb_sel;
   logic d_use_pc, d_use_imm, d_reg_we, d_mem_re, d_mem_we, d_mem_unsigned;
   logic [1:0] d_mem_width;

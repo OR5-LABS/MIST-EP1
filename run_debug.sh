@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 IVL="${IVERILOG:-iverilog}"; VVP="${VVP:-vvp}"
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 mkdir -p sim
 
 echo "Compiling (RISCV_DEBUG)..."

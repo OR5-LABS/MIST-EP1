@@ -1,6 +1,6 @@
 # MIST-EP1 — vector / SIMD RV32IM core
 
-The AstraV family's **vector / data-parallel class** — the archetype of the
+The OR5 family's **vector / data-parallel class** — the archetype of the
 IISc I2SRV32-V systolic-vector core and RVV-class machines. A multi-cycle
 scalar core (no pipeline hazards) augmented with an 8 × 128-bit vector register
 file and a 4-lane (4 × int32) packed-SIMD datapath.
@@ -43,4 +43,4 @@ rtl/mist_ep1_soc.sv        SoC wrapper
 programs/build_vsmoke.py self-checking vector test generator
 ```
 
-Reuses the verified scalar leaf cells from `shared/gandiva/rtl`.
+Reuses the verified scalar leaf cells from `shared/three_sipp_esr/rtl`.
