@@ -1,5 +1,5 @@
 // ============================================================================
-// mist_ep1_soc.sv — Minimal SoC wrapper for the multi-cycle Kavacha core.
+// mist_ep1_soc.sv — Minimal SoC wrapper for the multi-cycle MIST-ES core.
 // Address map matches the family: IMEM @0, tohost @0x2000_0000, DRAM @0x8000_0000.
 // ============================================================================
 `include "gandiva_pkg.sv"
