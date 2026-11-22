@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_debug.sh — build & run the RISC-V Debug-Module testbench for Sharanga.
+# run_debug.sh — build & run the RISC-V Debug-Module testbench for MIST-EP1.
 # Requires -DRISCV_DEBUG so the DM ports + halt/abstract/resume logic are present.
 #   ./run_debug.sh          # main self-check (expect  DEBUG: PASS)
 #   ./run_debug.sh neg      # negative control  (expect DEBUG: FAIL)
@@ -15,21 +15,21 @@ G=shared/gandiva/rtl
 mkdir -p sim
 
 echo "Compiling (RISCV_DEBUG)..."
-"$IVL" -g2012 -DRISCV_DEBUG -I "$G" -I rtl -o sim/tb_sharanga_debug \
+"$IVL" -g2012 -DRISCV_DEBUG -I "$G" -I rtl -o sim/tb_mist_ep1_debug \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" \
-  rtl/sharanga_vregfile.sv rtl/sharanga_valu.sv rtl/sharanga_core.sv \
-  tb/tb_sharanga_debug.sv
+  rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
+  tb/tb_mist_ep1_debug.sv
 
 if [[ "${1:-}" == "neg" ]]; then
   echo "== NEGATIVE CONTROL (expect DEBUG: FAIL) =="
   want='^DEBUG: FAIL'; bad='^DEBUG: PASS'; label="debug negative control"
-  args=(sim/tb_sharanga_debug +NEG=1)
+  args=(sim/tb_mist_ep1_debug +NEG=1)
 else
   echo "== Debug-Module self-check (expect DEBUG: PASS) =="
   want='^DEBUG: PASS'; bad='^DEBUG: FAIL'; label="debug self-check"
-  args=(sim/tb_sharanga_debug)
+  args=(sim/tb_mist_ep1_debug)
 fi
 
 set +e

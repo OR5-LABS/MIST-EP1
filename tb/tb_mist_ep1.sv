@@ -1,8 +1,8 @@
 // ============================================================================
-// tb_sharanga.sv — Self-checking testbench for sharanga_soc.
+// tb_mist_ep1.sv — Self-checking testbench for mist_ep1_soc.
 //
-//   vvp sim/tb_sharanga +IMEM=programs/build/smoke.hex
-//   vvp sim/tb_sharanga +IMEM=... +TRACE=1   (emit retire trace for co-sim)
+//   vvp sim/tb_mist_ep1 +IMEM=programs/build/smoke.hex
+//   vvp sim/tb_mist_ep1 +IMEM=... +TRACE=1   (emit retire trace for co-sim)
 //
 // Exit protocol: a store to tohost (0x2000_0000) ends the run.
 //   tohost == 1  -> PASS
@@ -10,7 +10,7 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_sharanga;
+module tb_mist_ep1;
   logic clk = 1'b0;
   always #5 clk = ~clk;
 
@@ -23,7 +23,7 @@ module tb_sharanga;
   logic        retire_rd_we;
   logic [4:0]  retire_rd;
 
-  sharanga_soc dut (
+  mist_ep1_soc dut (
     .clk(clk), .rst(rst),
     .tohost(tohost), .tohost_we(tohost_we),
     .retire_valid(retire_valid), .retire_pc(retire_pc),
@@ -53,8 +53,8 @@ module tb_sharanga;
     $readmemh(imem_file, dut.imem);
 
     if ($test$plusargs("VCD")) begin
-      $dumpfile("tb_sharanga.vcd");
-      $dumpvars(0, tb_sharanga);
+      $dumpfile("tb_mist_ep1.vcd");
+      $dumpvars(0, tb_mist_ep1);
     end
 
     rst = 1'b1;

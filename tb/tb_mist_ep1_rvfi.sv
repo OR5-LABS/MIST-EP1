@@ -1,10 +1,10 @@
 // ============================================================================
-// tb_sharanga_rvfi.sv — self-checking RVFI testbench for the multi-cycle
-// Sharanga (RV32IMAC + vector) core.  Build with -DRISCV_FORMAL, e.g.:
-//   iverilog -g2012 -DRISCV_FORMAL ... tb/tb_sharanga_rvfi.sv
-//   vvp sim/tb_sharanga_rvfi +IMEM=programs/build/smoke.hex
+// tb_mist_ep1_rvfi.sv — self-checking RVFI testbench for the multi-cycle
+// MIST-EP1 (RV32IMAC + vector) core.  Build with -DRISCV_FORMAL, e.g.:
+//   iverilog -g2012 -DRISCV_FORMAL ... tb/tb_mist_ep1_rvfi.sv
+//   vvp sim/tb_mist_ep1_rvfi +IMEM=programs/build/smoke.hex
 //
-// Sharanga retires at most ONE instruction per cycle (multi-cycle FSM), so a
+// MIST-EP1 retires at most ONE instruction per cycle (multi-cycle FSM), so a
 // single RVFI channel is exact.  This TB reaches into dut.u_core.rvfi_* and
 // asserts the core riscv-formal invariants on a REAL program run:
 //   (a) rvfi_order increments by exactly 1 on each rvfi_valid.
@@ -18,14 +18,14 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_sharanga_rvfi;
+module tb_mist_ep1_rvfi;
   logic clk = 1'b0; always #5 clk = ~clk;
   logic rst;
 
   logic [31:0] tohost; logic tohost_we;
   logic        rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
-  sharanga_soc dut (
+  mist_ep1_soc dut (
     .clk(clk), .rst(rst),
     .tohost(tohost), .tohost_we(tohost_we),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),

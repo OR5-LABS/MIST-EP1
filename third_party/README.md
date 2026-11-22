@@ -23,13 +23,13 @@ to the tree is which files were kept.
 ## `compliance/env_p/`
 
 The riscv-tests "p" (physical memory, no virtual memory) environment, adapted
-to the Sharanga SoC. `riscv_test.h` follows `riscv-test-env/p/riscv_test.h`
+to the MIST-EP1 SoC. `riscv_test.h` follows `riscv-test-env/p/riscv_test.h`
 (same reset sequence, same weak `mtvec_handler`/`stvec_handler` hooks, same
 ecall-based pass/fail protocol) with these changes, which are also listed in
 the header's own comment:
 
 - the result is written with a 32-bit `sw` to the SoC's memory-mapped tohost
-  register at `0x2000_0000`, which `tb/tb_sharanga_isa.sv` watches, instead of
+  register at `0x2000_0000`, which `tb/tb_mist_ep1_isa.sv` watches, instead of
   to a `tohost` symbol polled by a host;
 - `RVTEST_RV32M` / `RVTEST_RV32S` are provided alongside the RV64 names,
   because the rv32mi wrappers map `RVTEST_RV64S` onto `RVTEST_RV32M`;

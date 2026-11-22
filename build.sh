@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# build.sh — build & run Sharanga (RV32IMAC + Vector/SIMD).
+# build.sh — build & run MIST-EP1 (RV32IMAC + Vector/SIMD).
 #
 #   ./build.sh [sim|coremark|dhrystone|bench|isa|rvfi|rvfi neg|cosim|clean]
 #
@@ -44,7 +44,7 @@ if [[ "$ACTION" == "coremark" ]]; then
 fi
 
 if [[ "$ACTION" == "bench" ]]; then
-  echo "Running Sharanga benchmark suite (CoreMark + Dhrystone) via Verilator..."
+  echo "Running MIST-EP1 benchmark suite (CoreMark + Dhrystone) via Verilator..."
   make -C bench all \
     ${ITERATIONS:+ITERATIONS="$ITERATIONS"} \
     ${NUM_RUNS:+NUM_RUNS="$NUM_RUNS"}
@@ -60,16 +60,16 @@ fi
 if [[ "$ACTION" == "rvfi" ]]; then
   "$PYTHON" programs/build_smoke.py
   echo "== RVFI self-check (single-channel; multi-cycle retire) =="
-  "$IVL" -g2012 -DRISCV_FORMAL -I "$G" -I rtl -o sim/tb_sharanga_rvfi \
+  "$IVL" -g2012 -DRISCV_FORMAL -I "$G" -I rtl -o sim/tb_mist_ep1_rvfi \
     "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
     "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
     "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" \
-    rtl/sharanga_vregfile.sv rtl/sharanga_valu.sv rtl/sharanga_core.sv rtl/sharanga_soc.sv \
-    tb/tb_sharanga_rvfi.sv
+    rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv rtl/mist_ep1_soc.sv \
+    tb/tb_mist_ep1_rvfi.sv
   if [[ "${2:-}" == "neg" ]]; then
     echo "== NEGATIVE CONTROL (expect RVFI: FAIL) =="
     set +e
-    out="$("$VVP" sim/tb_sharanga_rvfi +IMEM=programs/build/smoke.hex +NEG=1 2>&1)"
+    out="$("$VVP" sim/tb_mist_ep1_rvfi +IMEM=programs/build/smoke.hex +NEG=1 2>&1)"
     set -e
     printf '%s\n' "$out"
     if echo "$out" | grep -q '^RVFI: FAIL'; then
@@ -80,7 +80,7 @@ if [[ "$ACTION" == "rvfi" ]]; then
     fi
   else
     set +e
-    out="$("$VVP" sim/tb_sharanga_rvfi +IMEM=programs/build/smoke.hex 2>&1)"
+    out="$("$VVP" sim/tb_mist_ep1_rvfi +IMEM=programs/build/smoke.hex 2>&1)"
     set -e
     printf '%s\n' "$out"
     if echo "$out" | grep -q '^RVFI: PASS' && ! echo "$out" | grep -q '^RVFI: FAIL'; then
@@ -98,28 +98,28 @@ echo "Generating test images..."
 "$PYTHON" programs/build_vsmoke.py
 "$PYTHON" programs/build_rvv.py
 
-echo "Building Sharanga simulation model with Verilator..."
+echo "Building MIST-EP1 simulation model with Verilator..."
 $VERILATOR --binary --timing -Wno-lint -Wno-UNOPTFLAT -Wno-fatal \
   -I"$G" -Irtl \
   "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
   "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
   "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" "$G/gandiva_decode.sv" \
-  rtl/sharanga_vregfile.sv rtl/sharanga_valu.sv rtl/sharanga_core.sv rtl/sharanga_soc.sv \
-  tb/tb_sharanga.sv --top-module tb_sharanga -o "$(pwd)/sim/Vtb_sharanga" > sim/verilator_build.log 2>&1 || {
+  rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv rtl/mist_ep1_soc.sv \
+  tb/tb_mist_ep1.sv --top-module tb_mist_ep1 -o "$(pwd)/sim/Vtb_mist_ep1" > sim/verilator_build.log 2>&1 || {
     echo "Verilator build failed, falling back to Icarus Verilog..."
-    "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_sharanga \
+    "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_mist_ep1 \
       "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
       "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" \
       "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" "$G/gandiva_rvc.sv" \
-      rtl/sharanga_vregfile.sv rtl/sharanga_valu.sv rtl/sharanga_core.sv rtl/sharanga_soc.sv \
-      tb/tb_sharanga.sv
+      rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv rtl/mist_ep1_soc.sv \
+      tb/tb_mist_ep1.sv
 }
 
 SIM_RUNNER=""
-if [[ -x sim/Vtb_sharanga ]]; then
-  SIM_RUNNER="./sim/Vtb_sharanga"
+if [[ -x sim/Vtb_mist_ep1 ]]; then
+  SIM_RUNNER="./sim/Vtb_mist_ep1"
 else
-  SIM_RUNNER="$VVP sim/tb_sharanga"
+  SIM_RUNNER="$VVP sim/tb_mist_ep1"
 fi
 
 echo "== Scalar smoke =="
@@ -143,5 +143,5 @@ fi
 if [[ "$ACTION" == "cosim" ]]; then
   echo "== Scalar golden co-simulation =="
   VVP="$VVP" "$PYTHON" shared/tools/cosim.py \
-      --hex programs/build/smoke.hex --sim sim/tb_sharanga
+      --hex programs/build/smoke.hex --sim sim/tb_mist_ep1
 fi

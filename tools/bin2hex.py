@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Convert a little-endian flat binary into one-32-bit-word-per-line hex for
-$readmemh (the layout tb_sharanga*.sv expects).
+$readmemh (the layout tb_mist_ep1*.sv expects).
 
 Usage: bin2hex.py in.bin out.hex
 """

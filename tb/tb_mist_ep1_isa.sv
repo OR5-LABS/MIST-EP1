@@ -1,12 +1,12 @@
 // ============================================================================
-// tb_sharanga_isa.sv — testbench for the OFFICIAL riscv-tests suites.
+// tb_mist_ep1_isa.sv — testbench for the OFFICIAL riscv-tests suites.
 //
-//   vvp sim/tb_sharanga_isa +HEX=build/isa/rv32ui-add.hex
+//   vvp sim/tb_mist_ep1_isa +HEX=build/isa/rv32ui-add.hex
 //
-// It instantiates the unmodified sharanga_soc, only re-parameterized:
+// It instantiates the unmodified mist_ep1_soc, only re-parameterized:
 //   * RESET_PC  = 0x8000_0000 (DRAM_BASE), because the riscv-tests "p"
 //     environment links code and data contiguously into one region and the
-//     only region sharanga_soc lets the data port write is DRAM.
+//     only region mist_ep1_soc lets the data port write is DRAM.
 //   * 64 KB of instruction memory and 64 KB of DRAM, so the largest test
 //     images fit.
 // The image is loaded into BOTH memories: instruction fetch reads `imem`,
@@ -21,7 +21,7 @@
 // ============================================================================
 `timescale 1ns/1ps
 
-module tb_sharanga_isa;
+module tb_mist_ep1_isa;
   localparam int unsigned WORDS = 16384;          // 64 KB imem + 64 KB dram
 
   logic clk = 1'b0;
@@ -35,7 +35,7 @@ module tb_sharanga_isa;
   logic        retire_rd_we;
   logic [4:0]  retire_rd;
 
-  sharanga_soc #(
+  mist_ep1_soc #(
     .IMEM_WORDS(WORDS), .DRAM_WORDS(WORDS), .RESET_PC(32'h8000_0000)
   ) dut (
     .clk(clk), .rst(rst),
@@ -64,8 +64,8 @@ module tb_sharanga_isa;
     $readmemh(hex_file, dut.dram);
 
     if ($test$plusargs("VCD")) begin
-      $dumpfile("tb_sharanga_isa.vcd");
-      $dumpvars(0, tb_sharanga_isa);
+      $dumpfile("tb_mist_ep1_isa.vcd");
+      $dumpvars(0, tb_mist_ep1_isa);
     end
 
     rst = 1'b1;

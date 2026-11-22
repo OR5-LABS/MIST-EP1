@@ -1,5 +1,5 @@
 // encoding.h -- reduced RISC-V encoding constants for the riscv-tests "p"
-// environment on Sharanga.
+// environment on MIST-EP1.
 //
 // This is NOT the upstream riscv-tests encoding.h.  The riscv-tests env
 // submodule (riscv-test-env), which carries the full generated encoding.h, is
@@ -11,8 +11,8 @@
 // the RISC-V Privileged Architecture specification; because the names are
 // taken from that BSD-licensed header, the
 // same 3-clause BSD license applies (see ../riscv-tests/LICENSE).
-#ifndef SHARANGA_ENCODING_H
-#define SHARANGA_ENCODING_H
+#ifndef MIST_EP1_ENCODING_H
+#define MIST_EP1_ENCODING_H
 
 #define MSTATUS_SIE         0x00000002
 #define MSTATUS_MIE         0x00000008

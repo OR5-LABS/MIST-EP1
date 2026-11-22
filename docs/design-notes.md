@@ -1,4 +1,4 @@
-# Sharanga — vector / SIMD RV32IM core
+# MIST-EP1 — vector / SIMD RV32IM core
 
 The AstraV family's **vector / data-parallel class** — the archetype of the
 IISc I2SRV32-V systolic-vector core and RVV-class machines. A multi-cycle
@@ -36,10 +36,10 @@ the scalar contract, build-time golden self-checking for custom datapath.
 ## Files
 
 ```
-rtl/sharanga_vregfile.sv   8 x 128-bit vector register file
-rtl/sharanga_valu.sv       4-lane SIMD ALU + dot-product reduction
-rtl/sharanga_core.sv       multi-cycle scalar+vector FSM
-rtl/sharanga_soc.sv        SoC wrapper
+rtl/mist_ep1_vregfile.sv   8 x 128-bit vector register file
+rtl/mist_ep1_valu.sv       4-lane SIMD ALU + dot-product reduction
+rtl/mist_ep1_core.sv       multi-cycle scalar+vector FSM
+rtl/mist_ep1_soc.sv        SoC wrapper
 programs/build_vsmoke.py self-checking vector test generator
 ```
 

@@ -1,7 +1,7 @@
 /* ============================================================================
- * mist_ep1_io.h — Hardware I/O macros for Sharanga bare-metal benchmarks.
+ * mist_ep1_io.h — Hardware I/O macros for MIST-EP1 bare-metal benchmarks.
  *
- * Sharanga RV32IMAC + Vector/SIMD processor core.
+ * MIST-EP1 RV32IMAC + Vector/SIMD processor core.
  * Hardware addresses used:
  *   0x2000_0000  tohost       — benchmark control / status mailbox
  *   0x0200_BFF8  mtime (lo)   — 64-bit hardware CLINT timer low 32 bits

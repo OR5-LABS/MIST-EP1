@@ -1,5 +1,5 @@
 // ============================================================================
-// sharanga_vregfile.sv — 32 x 128-bit vector register file (v0..v31).
+// mist_ep1_vregfile.sv — 32 x 128-bit vector register file (v0..v31).
 //
 // RVV 1.0 requires 32 architectural vector registers. VLEN = 128 bits here, so
 // each register holds VLEN/SEW = 4 x int32 elements at SEW=32/LMUL=1.
@@ -10,7 +10,7 @@
 // (zero-extended by the core).
 // No hard-wired-zero convention (v0 is a real register in RVV).
 // ============================================================================
-module sharanga_vregfile (
+module mist_ep1_vregfile (
   input  logic         clk,
   input  logic [4:0]   va1,
   input  logic [4:0]   va2,
