@@ -28,7 +28,7 @@ fi
 
 VERILATOR="${VERILATOR:-verilator}"
 IVL="${IVERILOG:-iverilog}"; VVP="${VVP:-vvp}"
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 CMP=third_party/compliance; ENV=$CMP/env_p
 SUITES="${*:-rv32ui rv32um rv32ua rv32uc rv32mi}"
 OUT=build/isa

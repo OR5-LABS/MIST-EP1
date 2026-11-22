@@ -8,7 +8,7 @@ Comprehensive report of directed smoke tests, official Berkeley `riscv-tests` ar
 
 | Test Category | Command | Target / Suite | Verdict | Passing / Total |
 | :--- | :--- | :--- | :---: | :---: |
-| **Scalar Smoke** | `make sim` (`./build.sh sim`) | Gandiva RV32IM hand-assembled directed smoke | **PASS** | 1/1 |
+| **Scalar Smoke** | `make sim` (`./build.sh sim`) | Three-SIPP-ESR RV32IM hand-assembled directed smoke | **PASS** | 1/1 |
 | **Vector Smoke** | `make sim` (`./build.sh sim`) | Legacy packed-SIMD custom-0 vector smoke | **PASS** | 1/1 |
 | **RVV 1.0 Subset** | `make sim` (`./build.sh sim`) | RVV 1.0 subset (VLEN=128, SEW=32) directed test | **PASS** | 1/1 |
 | **Debug Module** | `./run_debug.sh` | RISC-V 0.13.2 Debug Module abstract commands | **PASS** | 2/2 |

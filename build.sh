@@ -21,7 +21,7 @@ PYTHON="${PYTHON:-$(command -v python3 || command -v python)}"
 VERILATOR="${VERILATOR:-verilator}"
 IVL="${IVERILOG:-iverilog}"
 VVP="${VVP:-vvp}"
-G=shared/gandiva/rtl
+G=shared/three_sipp_esr/rtl
 
 if [[ "$ACTION" == "clean" ]]; then
   rm -rf sim programs/build *.vcd build/isa obj_dir
