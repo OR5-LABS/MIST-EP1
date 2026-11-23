@@ -2,7 +2,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
-MISTS_DIR="$(dirname "$SCRIPT_DIR")"
+MIST_EP1_DIR="$(dirname "$SCRIPT_DIR")"
 
 # Detect RISC-V GCC
 TC="${RISCV_TC:-}"
@@ -24,7 +24,7 @@ else
 fi
 echo "[BUILD] Toolchain: $RISCV_GCC"
 
-cd "$MISTS_DIR/bench"
+cd "$MIST_EP1_DIR/bench"
 
 echo "========================================="
 echo " Building and Running CoreMark Simulation"
@@ -34,7 +34,7 @@ echo "========================================="
 rm -f build/coremark.hex build/coremark.elf
 
 make coremark ITERATIONS=10 RISCV_GCC="$RISCV_GCC"
-make run-mist-s-coremark TIMEOUT_CYCLES=50000000
+make run-mist_ep1-coremark TIMEOUT_CYCLES=50000000
 
 echo ""
 echo "========================================="
@@ -43,7 +43,7 @@ echo "========================================="
 python3 -c '
 import re
 
-log_path = "results/mist_s/coremark.log"
+log_path = "results/mist_ep1/coremark.log"
 try:
     text = open(log_path).read()
     ticks_match = re.search(r"Total ticks\s*:\s*(\d+)", text)
