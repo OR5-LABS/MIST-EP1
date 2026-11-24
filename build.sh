@@ -61,9 +61,9 @@ if [[ "$ACTION" == "rvfi" ]]; then
   "$PYTHON" programs/build_smoke.py
   echo "== RVFI self-check (single-channel; multi-cycle retire) =="
   "$IVL" -g2012 -DRISCV_FORMAL -I "$G" -I rtl -o sim/tb_mist_ep1_rvfi \
-    "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-    "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
-    "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" \
+    "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+    "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" "$G/three_sipp_esr_rvc.sv" \
+    "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" \
     rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv rtl/mist_ep1_soc.sv \
     tb/tb_mist_ep1_rvfi.sv
   if [[ "${2:-}" == "neg" ]]; then
@@ -101,16 +101,16 @@ echo "Generating test images..."
 echo "Building MIST-EP1 simulation model with Verilator..."
 $VERILATOR --binary --timing -Wno-lint -Wno-UNOPTFLAT -Wno-fatal \
   -I"$G" -Irtl \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
-  "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" "$G/gandiva_decode.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" "$G/three_sipp_esr_decode.sv" \
   rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv rtl/mist_ep1_soc.sv \
   tb/tb_mist_ep1.sv --top-module tb_mist_ep1 -o "$(pwd)/sim/Vtb_mist_ep1" > sim/verilator_build.log 2>&1 || {
     echo "Verilator build failed, falling back to Icarus Verilog..."
     "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_mist_ep1 \
-      "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-      "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" \
-      "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" "$G/gandiva_rvc.sv" \
+      "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+      "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" \
+      "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" "$G/three_sipp_esr_rvc.sv" \
       rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv rtl/mist_ep1_soc.sv \
       tb/tb_mist_ep1.sv
 }
