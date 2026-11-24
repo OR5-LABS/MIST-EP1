@@ -43,9 +43,9 @@ echo "== Building tb_mist_ep1_isa with Verilator =="
 if [ ! -x sim/Vtb_mist_ep1_isa ]; then
   $VERILATOR --binary --timing -Wno-lint -Wno-UNOPTFLAT -Wno-fatal \
     -I"$G" -Irtl \
-    "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-    "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
-    "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" "$G/gandiva_decode.sv" \
+    "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+    "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" "$G/three_sipp_esr_rvc.sv" \
+    "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" "$G/three_sipp_esr_decode.sv" \
     rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
     rtl/mist_ep1_soc.sv tb/tb_mist_ep1_isa.sv --top-module tb_mist_ep1_isa \
     -o "$(pwd)/sim/Vtb_mist_ep1_isa" > $OUT/verilator_build.log 2>&1 || true
@@ -57,9 +57,9 @@ if [[ -x sim/Vtb_mist_ep1_isa ]]; then
 else
   echo "Verilator binary not found, falling back to Icarus..."
   "$IVL" -g2012 -I "$G" -I rtl -o sim/tb_mist_ep1_isa \
-    "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-    "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
-    "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" \
+    "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+    "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" "$G/three_sipp_esr_rvc.sv" \
+    "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" \
     rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
     rtl/mist_ep1_soc.sv tb/tb_mist_ep1_isa.sv > $OUT/iverilog.log 2>&1
   SIM_RUNNER="$VVP sim/tb_mist_ep1_isa"

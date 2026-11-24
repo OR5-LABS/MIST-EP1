@@ -2,7 +2,7 @@
 // mist_ep1_core.sv — RV32IMAC + packed-SIMD vector extension, multi-cycle.
 //   'A' (atomics): LR.W/SC.W + all 9 AMO<op>.W via a MEM-stage read-modify-write
 //     (S_AMO_LD reads M[rs1], S_AMO_ST writes back; a reservation reg gates SC.W).
-//   'C' (compressed): 16-bit instructions expanded by the shared gandiva_rvc
+//   'C' (compressed): 16-bit instructions expanded by the shared three_sipp_esr_rvc
 //     decompressor in fetch; a 2-word fetch buffer (S_FETCH2) handles 32-bit
 //     instructions that straddle a fetch-word boundary. PC steps by 2 or 4.
 //
@@ -20,10 +20,10 @@
 // Scalar core verified by golden co-simulation (reuses the family leaf cells);
 // vector unit verified by a self-checking smoke with build-time golden values.
 // ============================================================================
-`include "gandiva_pkg.sv"
+`include "three_sipp_esr_pkg.sv"
 
 module mist_ep1_core
-  import gandiva_pkg::*;
+  import three_sipp_esr_pkg::*;
 #(
   parameter logic [XLEN-1:0] RESET_PC = 32'h0000_0000
 )(
@@ -116,7 +116,7 @@ module mist_ep1_core
   wire        fetch_straddle = !fetch_is_c && pc[1];         // 32-bit crossing word
   // decompress the candidate halfword (only meaningful when fetch_is_c).
   wire [31:0] rvc_expanded; wire rvc_isc; wire rvc_ill;
-  gandiva_rvc u_rvc (.instr16(fetch_hw), .instr32(rvc_expanded),
+  three_sipp_esr_rvc u_rvc (.instr16(fetch_hw), .instr32(rvc_expanded),
                      .is_compressed(rvc_isc), .decomp_illegal(rvc_ill));
   // 32-bit instruction assembled at pc when NOT compressed and NOT straddling
   // (both halves in this word: pc[1]==0 -> whole word).
@@ -157,7 +157,7 @@ module mist_ep1_core
 
   // immediate generator (shared leaf cell)
   logic [XLEN-1:0] imm_i, imm_s, imm_b, imm_u, imm_j, id_imm;
-  gandiva_immgen u_imm (.instr(instr),
+  three_sipp_esr_immgen u_imm (.instr(instr),
     .imm_i(imm_i), .imm_s(imm_s), .imm_b(imm_b), .imm_u(imm_u), .imm_j(imm_j));
 
   // ---- vector control ------------------------------------------------------
@@ -293,7 +293,7 @@ module mist_ep1_core
   wire [XLEN-1:0]  rf_wd  = wb_value;
 `endif
   wire             rf_we_eff = dbg_gpr_we | rf_we;
-  gandiva_regfile #(.WRITE_FIRST(0)) u_rf (
+  three_sipp_esr_regfile #(.WRITE_FIRST(0)) u_rf (
     .clk(clk), .ra1(rf_ra1), .ra2(rs2), .rd1(rdata1), .rd2(rdata2),
     .we(rf_we_eff), .wa(rf_wa), .wd(rf_wd)
   );
@@ -511,13 +511,13 @@ module mist_ep1_core
   wire [XLEN-1:0] alu_a = d_use_pc  ? pc     : rdata1;
   wire [XLEN-1:0] alu_b = d_use_imm ? id_imm : rdata2;
   logic [XLEN-1:0] alu_y;
-  gandiva_alu u_alu (.op(d_alu_op), .a(alu_a), .b(alu_b), .y(alu_y));
+  three_sipp_esr_alu u_alu (.op(d_alu_op), .a(alu_a), .b(alu_b), .y(alu_y));
 
   logic br_taken;
-  gandiva_branch u_br (.br_op(d_br_op), .a(rdata1), .b(rdata2), .taken(br_taken));
+  three_sipp_esr_branch u_br (.br_op(d_br_op), .a(rdata1), .b(rdata2), .taken(br_taken));
 
   logic md_busy, md_done; logic [XLEN-1:0] md_result;
-  gandiva_muldiv u_md (
+  three_sipp_esr_muldiv u_md (
     .clk(clk), .rst(rst), .start(state==S_EXEC && d_is_md),
     .op(d_md_op), .a(rdata1), .b(rdata2),
     .busy(md_busy), .done(md_done), .result(md_result)
@@ -630,7 +630,7 @@ module mist_ep1_core
                 (state==S_AMO_LD && is_lr) ||   // LR.W: load-only, commits after read
                 (state==S_AMO_ST);              // AMO<op> / SC-success: write beat
 
-  gandiva_csr #(.MISA_VAL((32'b01<<30)|(1<<0)|(1<<2)|(1<<8)|(1<<12)|(1<<23))) u_csr (  // RV32IMAC + X (packed-SIMD vector)
+  three_sipp_esr_csr #(.MISA_VAL((32'b01<<30)|(1<<0)|(1<<2)|(1<<8)|(1<<12)|(1<<23))) u_csr (  // RV32IMAC + X (packed-SIMD vector)
     .clk(clk), .rst(rst),
     .csr_addr(sys_imm12), .csr_rdata(csr_rdata),
     .csr_we(commit && csr_do_write && !ex_trap), .csr_wdata(csr_wval),

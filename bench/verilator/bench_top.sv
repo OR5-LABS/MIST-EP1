@@ -1,10 +1,10 @@
 // =============================================================================
 // bench_top.sv — Benchmark SoC wrapper for Verilator (MIST-EP1 RV32IMAC + Vector).
 // =============================================================================
-`include "gandiva_pkg.sv"
+`include "three_sipp_esr_pkg.sv"
 
 module bench_top
-  import gandiva_pkg::*;
+  import three_sipp_esr_pkg::*;
 #(
   parameter int unsigned IMEM_WORDS = 16384,   // 64 KB
   parameter int unsigned DRAM_WORDS = 16384,   // 64 KB

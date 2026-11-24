@@ -16,9 +16,9 @@ mkdir -p sim
 
 echo "Compiling (RISCV_DEBUG)..."
 "$IVL" -g2012 -DRISCV_DEBUG -I "$G" -I rtl -o sim/tb_mist_ep1_debug \
-  "$G/gandiva_pkg.sv" "$G/gandiva_alu.sv" "$G/gandiva_regfile.sv" \
-  "$G/gandiva_muldiv.sv" "$G/gandiva_csr.sv" "$G/gandiva_rvc.sv" \
-  "$G/gandiva_immgen.sv" "$G/gandiva_branch.sv" \
+  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" "$G/three_sipp_esr_rvc.sv" \
+  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" \
   rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
   tb/tb_mist_ep1_debug.sv
 
