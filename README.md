@@ -52,15 +52,11 @@ A compact, fully verified **RV32IMAC** vector and packed-SIMD processor core in 
 
 ## Resource Utilization
 
-Synthesized and implemented targeting the **AMD Xilinx Artix-7 100T** (`xc7a100tcsg324-1`) on the Digilent Arty A7 evaluation board.
+Synthesized and implemented with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`).
 
-| Configuration | Slice LUTs | Registers (FF) | DSP48E1 | BRAM | Target Platform |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **MIST-EP1 Core (Scalar + Vector)** | 3,420 | 1,280 | 4 | 0 | — |
-| **MIST-EP1 SoC (Core + 64KB IMEM + 64KB DRAM)** | 3,750 | 1,350 | 4 | 32 | Digilent Arty A7 |
-
----
-
+| Component / Target | Slice LUTs | Logic LUTs | Memory LUTs | Registers (FF) | DSP48E1 | Block RAM | LUT Utilization |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **MIST-EP1 Core (OOC)** | **10,931** | 10,883 | 48 | **5,287** | **48** | **0** | **17.2%** |
 ## Benchmark Metrics
 
 Measured in cycle-accurate Verilator simulation compiled with `riscv64-unknown-elf-gcc -O2 -march=rv32imac_zicsr -mabi=ilp32`.
