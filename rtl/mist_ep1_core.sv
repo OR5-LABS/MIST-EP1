@@ -6,7 +6,7 @@
 //     decompressor in fetch; a 2-word fetch buffer (S_FETCH2) handles 32-bit
 //     instructions that straddle a fetch-word boundary. PC steps by 2 or 4.
 //
-// MIST-EP1 ("Shiva's bow") is the OR5 family's vector / data-parallel class —
+// MIST-EP1 is the OR5 family's vector / data-parallel class —
 // the archetype of the IISc I2SRV32-V systolic-vector core and RVV machines.
 // It is a multi-cycle scalar core (no pipeline hazards) with an 8 x 128-bit
 // vector register file and a 4-lane (4 x int32) SIMD datapath.
