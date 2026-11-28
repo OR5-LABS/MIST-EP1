@@ -635,7 +635,7 @@ module mist_ep1_core
     .csr_addr(sys_imm12), .csr_rdata(csr_rdata),
     .csr_we(commit && csr_do_write && !ex_trap), .csr_wdata(csr_wval),
     .trap_set(commit && ex_trap), .trap_cause(ex_cause),
-    .trap_epc(pc), .trap_tval(32'b0),
+    .trap_epc(pc), .trap_tval((d_is_ebreak && !illegal_eff) ? pc : 32'b0),  // EBREAK: mtval = its address
     .mret(commit && d_is_mret), .retire(commit),
     .trap_interrupt(1'b0), .irq_timer(1'b0), .irq_soft(1'b0), .irq_ext(1'b0),
     .irq_req(), .irq_cause(),
