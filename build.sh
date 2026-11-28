@@ -2,13 +2,14 @@
 # ============================================================================
 # build.sh — build & run MIST-EP1 (RV32IMAC + Vector/SIMD).
 #
-#   ./build.sh [sim|coremark|dhrystone|bench|isa|rvfi|rvfi neg|cosim|clean]
+#   ./build.sh [sim|coremark|dhrystone|bench|isa|arch|arch-sim|rvfi|rvfi neg|cosim|clean]
 #
 #   sim / default   build & run scalar, vector, and RVV 1.0 smoke tests via Verilator
 #   coremark        run CoreMark 1.0 benchmark (10 iterations via Verilator)
 #   dhrystone       run Dhrystone 2.1 benchmark (cycle-accurate Verilator)
 #   bench           run full Verilator benchmark suite (CoreMark + Dhrystone + report)
 #   isa             run official Berkeley riscv-tests ISA suite
+#   arch            run the official riscv-arch-test suite (arch-sim: build only)
 #   rvfi            run RVFI self-check (or negative control with 'neg')
 #   cosim           run scalar golden co-simulation
 #   clean           remove simulation and build artifacts
@@ -27,6 +28,25 @@ if [[ "$ACTION" == "clean" ]]; then
   rm -rf sim programs/build *.vcd build/isa obj_dir
   make -C bench clean 2>/dev/null || true
   echo "Cleaned build and simulation artifacts."
+  exit 0
+fi
+
+# ---- RISC-V Architecture Test (official riscv-arch-test 2.7.4) ---------------
+if [[ "$ACTION" == "arch-sim" || "$ACTION" == "arch" ]]; then
+  mkdir -p sim
+  echo "Building MIST-EP1 (scalar RV32IMAC core, unified RAM) architecture-test simulator..."
+  "$VERILATOR" --binary --timing -Wno-lint -Wno-UNOPTFLAT -Wno-fatal -j 0 \
+    -I"$G" -Irtl -Itb \
+    "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
+    "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" "$G/three_sipp_esr_rvc.sv" \
+    "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" "$G/three_sipp_esr_decode.sv" \
+    rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
+    tb/tb_mist_ep1_arch.sv --top-module tb_mist_ep1_arch --Mdir sim -o tb_mist_ep1_arch \
+    > sim/verilator_arch.log 2>&1 || { cat sim/verilator_arch.log; echo "ERROR: arch simulator build failed"; exit 1; }
+  if [[ "$ACTION" == "arch" ]]; then
+    echo "Running RISC-V Architecture Test suite..."
+    exec "$PYTHON" arch-test/run_arch_test.py "${@:2}"
+  fi
   exit 0
 fi
 
