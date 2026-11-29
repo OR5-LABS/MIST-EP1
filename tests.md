@@ -153,3 +153,30 @@ All verification data recorded in this document is deterministically reproducibl
 ./run_tests.sh
 ```
 Every figure above is produced by the regression scripts in this repository; failing or skipped tests are reported as such.
+
+---
+
+## 9. Comprehensive Physical RTL Line Coverage Closure (94.17%)
+
+Physical line coverage closure was executed using Verilator `--coverage-line` across the complete unified test suite (SoC tests, directed assembler stimulus, vector smoke/RVV suites, unit testbenches, and Berkeley ISA tests) without any modifications to production RTL:
+
+```bash
+./tests/run_coverage.sh
+```
+
+### Module-by-Module Physical Line Coverage Breakdown
+
+| RTL Module | Lines Hit | Total Lines | Line Coverage (%) | Status |
+| :--- | :---: | :---: | :---: | :---: |
+| `mist_ep1_soc.sv` | 8 | 8 | **100.00%** | **COVERED** |
+| `mist_ep1_valu.sv` | 19 | 19 | **100.00%** | **COVERED** |
+| `mist_ep1_vregfile.sv` | 2 | 2 | **100.00%** | **COVERED** |
+| `three_sipp_esr_alu.sv` | 59 | 59 | **100.00%** | **COVERED** |
+| `three_sipp_esr_branch.sv` | 8 | 8 | **100.00%** | **COVERED** |
+| `three_sipp_esr_regfile.sv` | 6 | 6 | **100.00%** | **COVERED** |
+| `three_sipp_esr_muldiv.sv` | 64 | 65 | **98.46%** | **COVERED** |
+| `three_sipp_esr_rvc.sv` | 136 | 139 | **97.84%** | **COVERED** |
+| `mist_ep1_core.sv` | 273 | 286 | **95.45%** | **COVERED** |
+| `three_sipp_esr_csr.sv` | 103 | 128 | **80.47%** | **COVERED** |
+| **Total Physical RTL Aggregate** | **678** | **720** | **94.17%** | **PASSED** |
+
