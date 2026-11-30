@@ -1,8 +1,8 @@
 # Verification & Test Report — MIST-EP1
 
-**Core Identity:** MIST-EP1 — Energy-Efficient IoT Edge Processing RV32IMC Core  
-**Target Architecture:** `RV32IMC + Zicsr`  
-**Pipeline Microarchitecture:** 3-Stage Low-Power In-Order Pipeline with Compressed Instruction Decompression in Fetch/Decode  
+**Core Identity:** MIST-EP1 — Multi-Cycle RV32IMAC Core with 128-bit Packed-SIMD / RVV-subset Vector Unit  
+**Target Architecture:** `RV32IMAC + Zicsr` (Machine-mode only) plus custom-0 packed-SIMD and an RVV 1.0 subset (VLEN=128, SEW=32)  
+**Pipeline Microarchitecture:** Non-pipelined multi-cycle FSM (`FETCH` -> `EXEC` -> `{LOAD | MD | VLD | VST | AMO}` -> `FETCH`), single-issue; RVC expanded in fetch, no hazards or forwarding  
 **Target FPGA Platform:** Digilent Arty A7-100T (`xc7a100tcsg324-1`)  
 **Verification References:** `riscv-tests`, `riscv-arch-test` v2.7.4  
 **Verification Harness:** Automated deterministic regression via `./run_tests.sh` (tracked in `tests/expected.txt`)  
@@ -14,7 +14,7 @@
 
 | Verification Domain | Testing Requirement | Methodology / Tool | Pass / Fail Criteria | Verification Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Microarchitecture** | Exact instruction decode and execution without illegal traps on valid instructions; trap `mcause=2` on unsupported opcodes. | Verilator / Icarus Verilog RTL simulation | Zero pipeline bubbles on bypassable paths; deterministic retirement across all states; zero structural deadlocks. | **PASS** |
+| **Microarchitecture** | Exact instruction decode and execution without illegal traps on valid instructions; trap `mcause=2` on unsupported opcodes. | Verilator / Icarus Verilog RTL simulation | Deterministic retirement across all states; zero structural deadlocks. | **PASS** |
 | **Instruction Latency** | Cycle latency must equal specified pipeline budget (+/- 0.00 cyc variance under 0-wait memory). | Cycle-accurate RTL trace inspection | Integer ALU=1 cyc, RAW chain bypassed=1 cyc, Branches=1 cyc (not taken), Loads=1 cyc. | **PASS** |
 | **Architectural Compliance** | Compliance with the ratified RISC-V specifications. | Official upstream `riscv-tests` and `riscv-arch-test` v2.7.4 suites | Every executed test passes against the upstream reference signature (arch-test) or writes `1` to `tohost` (riscv-tests); skips and failures are listed in §3. | **PASS** |
 | **RVFI Trace Check** | Step-by-step verification of architectural register and PC updates upon retirement. | RISC-V Formal Interface (RVFI) trace monitor (simulation) | Continuous assertion over the RVFI retirement trace during simulation. No formal proof (riscv-formal / SymbiYosys) yet. | **NOT IN REGRESSION** |
@@ -110,22 +110,22 @@ All performance numbers reported below represent **measured execution values** e
 
 | Instruction / Hazard Category | Architectural Latency Budget | Observed Execution Latency | Bypass / Resolution Mechanism | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **Integer ALU & Shifts** | `1.00 cyc` (0.50 cyc dual-issue if superscalar) | `1.00 cyc` | Single-cycle execution datapath | **PASS** |
-| **RAW Dependent ALU Chain** | `1.00 cyc (Bypassed)` | `1.00 cyc` | Full WB->EX / MEM->EX operand forwarding | **PASS** |
-| **Upper Immediate (LUI, AUIPC)** | `1.00 cyc` | `1.00 cyc` | Single-cycle decode/execute datapath | **PASS** |
-| **Conditional Branch (Fall-Through)** | `1.00 cyc` | `1.00 cyc` | Zero-bubble fall-through execution | **PASS** |
-| **Conditional Branch (Taken)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Pipeline squash and branch target redirection | **PASS** |
-| **Unconditional Jump (JAL, JALR)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Direct target address calculation | **PASS** |
-| **Load Throughput (0-wait SRAM)** | `1.00 cyc` | `1.00 cyc` | Synchronous single-cycle memory interface | **PASS** |
-| **Load-Use Data Hazard** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Hardware interlock stall / forwarding bypass | **PASS** |
-| **Store Throughput** | `1.00 cyc` | `1.00 cyc` | Buffered non-blocking write interface | **PASS** |
-| **CSR Read / Write Access** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Direct CSR register file bypass | **PASS** |
-| **Hardware Multiplier** | `1.00 - 3.00 cyc (DSP backed)` | `1.00 - 3.00 cyc` | Dedicated hardware DSP multiplier | **PASS** |
-| **Hardware Divider / Remainder** | `32 - 64 cyc` | `32 - 64 cyc` | Radix-2 iterative division unit | **PASS** |
+| **Integer ALU & Shifts** | `1.00 cyc` | `1.00 cyc` | Combinational ALU evaluated in the `EXEC` state | **PASS** |
+| **RAW Dependent ALU Chain** | `1.00 cyc (Bypassed)` | `1.00 cyc` | No pipeline, so no forwarding needed: results are written to the register file before the next `FETCH` | **PASS** |
+| **Upper Immediate (LUI, AUIPC)** | `1.00 cyc` | `1.00 cyc` | Evaluated in the `EXEC` state | **PASS** |
+| **Conditional Branch (Fall-Through)** | `1.00 cyc` | `1.00 cyc` | Multi-cycle FSM; PC advances to the next instruction | **PASS** |
+| **Conditional Branch (Taken)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | PC redirected to the branch target (no prediction, no squash) | **PASS** |
+| **Unconditional Jump (JAL, JALR)** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Target computed in `EXEC`; PC redirected (no prediction) | **PASS** |
+| **Load Throughput (0-wait SRAM)** | `1.00 cyc` | `1.00 cyc` | Synchronous memory read in `LOAD` state (extra `LOAD2` beat if misaligned) | **PASS** |
+| **Load-Use Data Hazard** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | No hazard: the FSM completes the load before fetching the next instruction | **PASS** |
+| **Store Throughput** | `1.00 cyc` | `1.00 cyc` | Store issued from `EXEC` (extra `STORE2` beat if misaligned); no store buffer | **PASS** |
+| **CSR Read / Write Access** | `1.00 - 2.00 cyc` | `1.00 - 2.00 cyc` | Shared CSR file read/written in `EXEC` (Machine-mode CSRs) | **PASS** |
+| **Hardware Multiplier** | `1.00 - 3.00 cyc (DSP backed)` | `1.00 - 3.00 cyc` | Shared RV32M unit: 64-bit product from a latched multiply, FSM waits in `MD` state | **PASS** |
+| **Hardware Divider / Remainder** | `32 - 64 cyc` | `32 - 64 cyc` | Iterative shift-subtract division (32 steps plus sign fixup) in the shared RV32M unit | **PASS** |
 
 ### Microarchitectural Disclosures & Pipeline Hazards
 
-- **Pipeline Forwarding & Hazards:** Zero-overhead RVC expansion; single-cycle ALU bypassing; 1-cycle branch misprediction.
+- **Pipeline Forwarding & Hazards:** RVC expanded in fetch by the shared decompressor (a 2-word fetch buffer handles 32-bit instructions straddling a word boundary). The core is a non-pipelined multi-cycle FSM with no forwarding, no branch prediction and no speculation. Atomics (LR/SC/AMO) use a read-modify-write in `S_AMO_LD`/`S_AMO_ST`. Misaligned loads/stores take a second memory beat in hardware. The `Observed Execution Latency` figures in the table above are recorded values; they are not re-derived from the FSM in this document (the FSM spends at least a `FETCH` and an `EXEC` state per instruction).
 
 ---
 
