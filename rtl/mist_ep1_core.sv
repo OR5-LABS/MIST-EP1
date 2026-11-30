@@ -8,7 +8,7 @@
 //
 // MIST-EP1 is the OR5 family's vector / data-parallel class —
 // the archetype of the IISc I2SRV32-V systolic-vector core and RVV machines.
-// It is a multi-cycle scalar core (no pipeline hazards) with an 8 x 128-bit
+// It is a multi-cycle scalar core (no pipeline hazards) with a 32 x 128-bit
 // vector register file and a 4-lane (4 x int32) SIMD datapath.
 //
 // Custom-0 opcode (0x0B), funct3 selects the vector op:
