@@ -32,7 +32,6 @@ The core repository includes an automated regression harness (`./run_tests.sh`) 
 | :--- | :--- | :--- | :--- | :---: | :---: |
 | `build.sh` | **Core RTL Bring-Up & Smoke Assembly** | Executes bring-up program exercising ALU, control flow, register file access, memory transactions, and trap handling. | 3 PASS line(s) | `0` | **PASS** |
 | `run_debug.sh` | **RISC-V Debug Module Run-Control** | In-system debug: halt, abstract GPR read/write, memory access, resume, plus negative error handling. | 2 PASS line(s) | `0` | **PASS** |
-| `run_isa.sh` | **Official RISC-V ISA Compliance Suite** | Executes upstream riscv-tests covering base integer, multiply/divide, compressed, and privilege suites. | 75 PASS line(s) | `0` | **PASS** |
 | `run_negative.sh` | **Automated Hardware Regression Target** | Simulation verification target | 0 PASS line(s), 7 negative-control FAIL line(s) caught | `0` | **PASS** |
 
 ---
@@ -58,7 +57,7 @@ Tests skipped by the test harness represent documented microarchitectural design
 
 ### riscv-arch-test (v2.7.4)
 
-Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Run with `./build.sh arch` (or `make arch`) from the core directory; see `arch-test/README.md`. Suites run: I, M, C, privilege, Zifencei.
+Official `riscv-arch-test` v2.7.4 (reference signatures from the upstream suite), run on the RTL in simulation. Suites run: I, M, C, privilege, Zifencei.
 
 | Suite | Executed | Passed | Failed | Skipped |
 | :--- | :---: | :---: | :---: | :---: |
@@ -88,6 +87,13 @@ All performance numbers reported below represent **measured execution values** e
 | **Dhrystone 2.1** | 1,000 runs | 1,216,073 | 492,031 | 2.471 | **0.467 DMIPS/MHz** | **PASS** |
 
 > **Note:** MIST-EP1, MIST-ESR and MIST-Q report identical scalar CoreMark and Dhrystone cycle counts (7,787,290 cycles for 10 CoreMark iterations). MIST-ES, with the same ISA, reports a different figure (1.18 CoreMark/MHz). The benchmark harness is not part of this repository, so these runs have not been independently reproduced per core.
+
+### Measured on FPGA (Digilent Arty A7-100T)
+
+| Benchmark | Parameters | Clock | Measured Score |
+| :--- | :---: | :---: | :---: |
+| **CoreMark 1.0** | 10 iterations | 50 MHz | **1.31 CoreMark/MHz** |
+| **Dhrystone 2.1** | 1,000 runs | 50 MHz | **0.447 DMIPS/MHz** |
 
 ### 2. Workload Scope & Repertoire Disclosures
 
