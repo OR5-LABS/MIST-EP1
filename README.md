@@ -62,10 +62,10 @@ Synthesized and implemented using **AMD Vivado** targeting the **Arty A7-100T** 
 
 Measured on FPGA **Arty A7-100T**.
 
-| Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
+| Benchmark | FPGA (Arty A7-100T @ 25 MHz) |
 | :--- | :--- |
 | **CoreMark 1.0** (10 iter) | **1.31 CoreMark/MHz** |
-| **Dhrystone 2.1** (1,000 runs) | **0.447 DMIPS/MHz** |
+| **Dhrystone 2.1** (1,000 runs) | **0.451 DMIPS/MHz** |
 
 Detailed results: **[tests.md](tests.md)**
 
