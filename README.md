@@ -13,9 +13,9 @@
 
 </div>
 
-A compact, fully verified **RV32IMAC** vector and packed-SIMD processor core in synthesizable SystemVerilog. Built around a deterministic multi-cycle state machine with zero pipeline or hazard overhead, MIST-EP1 integrates a 4-lane (4 × int32) 128-bit SIMD execution engine, a 32 × 128-bit vector register file, custom-0 packed-SIMD vector instructions, and an RVV 1.0 subset to accelerate linear algebra, signal processing, and data-parallel workloads on FPGA soft-cores and embedded edge systems.
+A compact **RV32IMAC** vector and packed-SIMD core written in SystemVerilog. Built around a deterministic multi-cycle state machine with zero pipeline or hazard overhead, it adds a 4-lane (4 × int32) 128-bit SIMD engine, a 32 × 128-bit vector register file, custom-0 packed-SIMD instructions, and an RVV 1.0 subset to accelerate linear algebra, signal processing, and data-parallel workloads on FPGA soft-cores and embedded edge systems.
 
-<!-- Architectural diagram on hold per project roadmap -->
+![diagram](diagram.svg)
 
 ---
 
@@ -24,62 +24,50 @@ A compact, fully verified **RV32IMAC** vector and packed-SIMD processor core in 
 | | |
 | :--- | :--- |
 | **ISA** | `RV32IMAC_Zicsr` + Vector / SIMD Extensions |
-| **Microarchitecture** | Multi-cycle FSM, non-pipelined, deterministic execution |
-| **Vector Engine** | 4-lane × 32-bit (128-bit) integer SIMD datapath (`rtl/mist_ep1_valu.sv`) |
-| **Vector Registers** | 32 × 128-bit vector register file (`rtl/mist_ep1_vregfile.sv`) |
+| **Microarchitecture** | Multi-cycle FSM, non-pipelined, deterministic |
+| **Vector Engine** | 4-lane × 32-bit (128-bit) integer SIMD datapath |
+| **Vector Registers** | 32 × 128-bit vector register file |
 | **Vector Instructions** | Custom-0 opcode (`0x0B`) SIMD instructions + RVV 1.0 subset |
-| **Privilege Modes** | Machine (M) privilege mode |
+| **Privilege Modes** | Machine (M) |
 | **Bus Interfaces** | Harvard memory architecture (64 KB IMEM, 64 KB DRAM, CLINT, tohost) |
 | **Debug** | RISC-V External Debug via JTAG (debug spec 0.13.2, DTM + DM) |
-| **Arch Compliance** | Official Berkeley `riscv-tests` suite (75/75 PASS) |
-| **Simulation Engine** | Cycle-accurate Verilator 5.x harness |
-| **Target FPGA** | AMD Xilinx Artix-7 100T (Digilent Arty A7) |
+| **Target FPGA** | Digilent Arty A7-100T |
 
 ---
 
 ## Features
 
-- **Predictable, Zero-Hazard Execution:** Single instruction walks a short, deterministic FSM (`FETCH` → `EXEC` → `{LOAD | MD | VLD | VST}` → `FETCH`) with zero pipeline hazards and no speculative execution side-channels.
-- **Full Standard Scalar Coverage:** Complete support for `I` (base integer), `M` (iterative multiply/divide), `A` (atomic memory operations), `C` (16-bit compressed instructions with transparent fetch-stage decompression), and `Zicsr` (CSR access).
-- **128-bit Vector Processing Unit:** 4 parallel 32-bit integer arithmetic lanes capable of single-cycle lane-wise vector add, subtract, multiply, and logical operations, as well as dot-product reduction (`VDOT`).
-- **High-Throughput Vector Burst Memory:** 128-bit vector load (`VLOAD` / `vle32.v`) and store (`VSTORE` / `vse32.v`) executed as an efficient 4-word burst over the tightly coupled data bus.
-- **RVV 1.0 Subset Support:** Supports standard vector configurations at `VLEN=128`, `SEW=32`, and `LMUL in {1,2}` (`vsetvli`, `vsetivli`, `vle32.v`, `vse32.v`, `vadd.vv`, `vmul.vv`, `vmacc.vv`, `vmv.v.x`, `vmv.x.s`, `vmseq.vv`, `vmerge.vvm`).
-- **Hardware-Resolved Misalignment:** Unaligned loads and stores handled natively in hardware as two memory beats without raising exceptions.
-- **RISC-V External Debug over JTAG:** JTAG Debug Transport Module (DTM) and RISC-V Debug Module (0.13.2 spec) supporting halt, register/CSR inspection, and single-step.
-- **Clean Synthesizable RTL:** Pure SystemVerilog design with no proprietary IP cores or vendor-locked primitives.
+- **Predictable, Zero-Hazard Execution:** Single instruction walks a short FSM (`FETCH` → `EXEC` → `{LOAD | MD | VLD | VST}` → `FETCH`) with zero pipeline hazards and no speculative side-channels
+- **Full Standard Scalar Coverage:** Complete support for `I`, `M`, `A` (atomics), `C` (16-bit compressed instructions), and `Zicsr`
+- **128-bit Vector Processing Unit:** 4 parallel 32-bit lanes for single-cycle vector add, subtract, multiply, and logical operations, plus dot-product reduction (`VDOT`)
+- **Vector Burst Memory:** 128-bit vector load and store executed as a 4-word burst over the tightly coupled data bus
+- **RVV 1.0 Subset:** `VLEN=128`, `SEW=32`, `LMUL ∈ {1,2}` with `vsetvli`, `vsetivli`, `vle32.v`, `vse32.v`, `vadd.vv`, `vmul.vv`, `vmacc.vv`, `vmv.v.x`, `vmv.x.s`, `vmseq.vv`, `vmerge.vvm`
+- **Hardware-Resolved Misalignment:** Unaligned loads and stores are handled natively in hardware as two memory beats without raising exceptions
+- **RISC-V External Debug over JTAG:** JTAG DTM and Debug Module (0.13.2 spec) supporting halt, register/CSR inspection, and single-step
+- **Clean Synthesizable RTL:** Pure SystemVerilog with no proprietary IP, verified across Icarus Verilog, Verilator, and Vivado
 
 ---
 
 ## Resource Utilization
 
-Synthesized and implemented with **AMD Vivado** targeting the **Digilent Arty A7-100T** FPGA (`xc7a100tcsg324-1`).
+Synthesized and implemented using **AMD Vivado** targeting the **Arty A7-100T** (`xc7a100tcsg324-1`) evaluation board.
 
-| Component / Target | Slice LUTs | Logic LUTs | Memory LUTs | Registers (FF) | DSP48E1 | Block RAM | LUT Utilization |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **MIST-EP1 Core (OOC)** | **10,931** | 10,883 | 48 | **5,287** | **48** | **0** | **17.2%** |
+| Configuration | LUTs | BRAM | DSP |
+| :--- | :---: | :---: | :---: |
+| **MIST-EP1 Core** (OOC) | 10,931 | 0 | 48 |
+
+---
 
 ## Benchmark Metrics
 
-Measured in cycle-accurate Verilator simulation and bare-metal execution on physical FPGA silicon targeting the **Digilent Arty A7-100T** (`xc7a100tcsg324-1`).
+Measured on FPGA **Arty A7-100T**.
 
-| Benchmark | Simulation (Verilator) | FPGA (Arty A7-100T @ 50 MHz) |
-| :--- | :--- | :--- |
-| **CoreMark 1.0** (10 iterations) | **1.2841 CoreMark/MHz** (~1.28) (778,729.0 cycles/iter, CRC Validated) | **1.31 CoreMark/MHz** (65.57 CoreMark, 762,519.8 cycles/iter, CRC Validated) |
-| **Dhrystone 2.1** (1,000 runs) | **0.467 DMIPS/MHz** (CPI = 2.471, 822 Dhrystones/sec/MHz) | **0.447 DMIPS/MHz** (22.35 DMIPS, 786 Dhrystones/sec/MHz) |
+| Benchmark | FPGA (Arty A7-100T @ 50 MHz) |
+| :--- | :--- |
+| **CoreMark 1.0** (10 iter) | **1.31 CoreMark/MHz** |
+| **Dhrystone 2.1** (1,000 runs) | **0.447 DMIPS/MHz** |
 
-```bash
-# Run CoreMark simulation
-cd coremark && ./run_coremark_10.sh
-
-# Run Dhrystone simulation
-cd dhrystone && ./run_dhrystone.sh
-
-# Build & run benchmarks on physical Arty A7-100T FPGA
-cd coremark && ./run_coremark_arty.sh
-cd dhrystone && ./run_dhrystone_arty.sh
-```
-
-Detailed results, compiler flags, and methodology: **[benchmark.md](benchmark.md)**
+Detailed results: **[tests.md](tests.md)**
 
 ---
 
@@ -87,11 +75,11 @@ Detailed results, compiler flags, and methodology: **[benchmark.md](benchmark.md
 
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
-| **Verilator** | 5.018 or later | Cycle-accurate RTL simulation for benchmarks & verification |
+| **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
 | **Icarus Verilog** | 12.0 or later | Core simulation (`iverilog` / `vvp`) |
-| **Python** | 3.10 or later | Test-program builders, co-simulation, report generation |
-| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware, test suites, and benchmarks |
-| **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Arty A7 |
+| **Python** | 3.10 or later | Test-program builders and co-simulation |
+| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
+| **Vivado** | 2023.2 *(optional)* | FPGA synthesis and implementation for Digilent Arty A7-100T (xc7a100tcsg324-1) |
 
 Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
@@ -99,17 +87,12 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
 ## Build & Test
 
-A top-level **Makefile** covers standard workflows. For fine-grained simulation control, every action is also accessible via `build.sh`.
+A single top-level **Makefile** covers the most common workflows. For fine-grained control every action is also available directly through `build.sh`.
 
 ### Makefile targets
 
 ```bash
 make              # compile RTL + run scalar, vector, and RVV 1.0 smoke tests
-make sim          # run all smoke suites via cycle-accurate Verilator
-make coremark     # run CoreMark 1.0 benchmark (10 iterations via Verilator)
-make dhrystone    # run Dhrystone 2.1 benchmark (1,000 runs via Verilator)
-make bench        # run complete benchmark suite (CoreMark + Dhrystone)
-make isa          # run official Berkeley riscv-tests ISA suites (RV32IMAC)
 make test         # full regression check against tests/expected.txt
 make clean        # remove simulation and build artifacts
 make help         # list all targets
@@ -118,57 +101,20 @@ make help         # list all targets
 ### All `build.sh` actions
 
 ```bash
-./build.sh sim            # run scalar smoke, vector smoke, and RVV 1.0 tests
-./build.sh coremark       # run CoreMark 1.0 benchmark (10 iterations)
-./build.sh dhrystone      # run Dhrystone 2.1 benchmark (1,000 runs)
-./build.sh bench          # run full Verilator benchmark suite
-./build.sh isa            # run official Berkeley riscv-tests ISA suite
-./build.sh rvfi           # run RVFI self-check (use 'neg' for negative control)
-./build.sh cosim          # co-simulate scalar instructions against golden ISA model
-./build.sh clean          # remove build and simulation artifacts
-./run_debug.sh            # RISC-V Debug Module abstract commands verification
-./run_negative.sh         # deliberate fault and corruption control detection
-./run_tests.sh            # automated test battery gate against tests/expected.txt
+./build.sh sim        # scalar smoke, vector smoke, and RVV 1.0 tests
+./build.sh rvfi       # RVFI self-check (use 'neg' for negative control)
+./build.sh cosim      # co-simulate scalar instructions against golden ISA model
+./build.sh clean      # remove build and simulation artifacts
+./run_debug.sh        # RISC-V Debug Module abstract commands verification
+./run_negative.sh     # deliberate fault and corruption control detection
+./run_tests.sh        # full regression battery checked against tests/expected.txt
 ```
 
-### What each test covers
-
-| Test | Target | What it covers |
-| :--- | :--- | :--- |
-| `Scalar Smoke` | `make sim` | Hand-assembled RV32IM arithmetic, branches, CSRs, traps, and tohost mailbox |
-| `Vector Smoke` | `make sim` | Custom-0 128-bit SIMD lane math and dot-product reduction |
-| `RVV 1.0 Directed` | `make sim` | RVV 1.0 vector length setting (`vsetvli`), unit-stride loads, stores, and arithmetic |
-| `Debug Module` | `./run_debug.sh` | RISC-V Debug Spec 0.13.2 abstract commands, GPR access, and halt/resume |
-| `Negative Controls` | `./run_negative.sh` | Injected vector corruption and DM negative test cases |
-| `ISA Compliance` | `make isa` | Berkeley `riscv-tests` (`ui`, `um`, `ua`, `uc`, `mi`) across 75 test suites |
-| `Regression Gate` | `make test` | Automated regression battery checked against `tests/expected.txt` |
-
-Full pass/fail results, logs, and per-test details: **[tests_report.md](tests_report.md)**.
+For in depth results and per-test details: **[tests.md](tests.md)**.
 
 ---
 
-## RISC-V Architectural Compliance
-
-MIST-EP1 is verified against the official **Berkeley ISA compliance suite** (`riscv-tests`), running through high-performance Verilator simulation.
-
-### Official Berkeley ISA Tests (`riscv-tests`)
-
-```bash
-./run_isa.sh                        # run all 75 compliance tests via Verilator
-```
-
-| Suite | Scope / Instructions | Tests Passing / Total |
-| :--- | :--- | :---: |
-| `rv32ui` | Base Integer (ADDI, LUI, branches, loads, stores, shifts) | 39 / 39 *(1 skipped: `fence_i`)* |
-| `rv32um` | Multiply & Divide (MUL, MULH, MULHSU, MULHU, DIV, DIVU, REM, REMU) | 8 / 8 |
-| `rv32ua` | Atomics (`amoadd`, `amoand`, `amomax`, `amomin`, `amoor`, `amoswap`, `lrsc`) | 8 / 8 |
-| `rv32uc` | 16-bit Compressed Instructions (`rvc`) | 1 / 1 |
-| `rv32mi` | Machine-Mode Privilege & Traps (CSR, mret, ecall, illegal instruction) | 13 / 13 *(1 skipped: `pmpaddr`)* |
-| **Total** | | **75 / 75 (100% Passing)** |
-
----
-
-## Vector Instruction Set Summary
+## Vector Instruction Set
 
 ### Custom-0 Packed-SIMD Instructions (`opcode = 0x0B`)
 
@@ -198,35 +144,19 @@ MIST-EP1 is verified against the official **Berkeley ISA compliance suite** (`ri
 
 ```
 MIST-EP1/
-├── Makefile                    top-level build & test automation entry point
-├── README.md                   core overview, specifications, and documentation
-├── benchmark.md                detailed performance benchmarks (CoreMark, Dhrystone)
-├── tests_report.md             complete verification & compliance test report
-├── build.sh                    core simulation runner (Verilator-first)
-├── run_isa.sh                  official Berkeley riscv-tests runner (Verilator)
-├── run_tests.sh                automated test battery gate against expected.txt
-├── run_debug.sh                RISC-V Debug Module test runner
-├── run_negative.sh             deliberate negative control validation runner
-├── rtl/                        core synthesizable SystemVerilog RTL
+├── Makefile                    top-level build & test entry point
+├── build.sh                    fine-grained simulation & test driver
+├── tests.md                    comprehensive verification & test report
+├── rtl/
 │   ├── mist_ep1_core.sv        multi-cycle RV32IMAC datapath & control FSM
-│   ├── mist_ep1_soc.sv         minimal SoC wrapper (IMEM, DRAM, tohost)
+│   ├── mist_ep1_soc.sv         minimal SoC wrapper (IMEM, DRAM, CLINT, tohost)
 │   ├── mist_ep1_valu.sv        4-lane SIMD ALU + dot-product reduction
-│   └── mist_ep1_vregfile.sv    32 x 128-bit vector register file
-├── shared/                     vendored leaf cells
-│   └── three_sipp_esr/rtl/     ALU, regfile, CSR, MulDiv, RVC, ImmGen, Branch
-├── bench/                      cycle-accurate Verilator benchmark suite & reporting
-│   ├── Makefile                benchmark compilation & execution harness
-│   ├── run_bench.py            automated benchmark report generator
-│   ├── common/                 crt0.S, bench.ld, syscalls.c, printf.c, mist_ep1_io.h
-│   ├── coremark/               CoreMark port & upstream sources
-│   ├── verilator/              bench_top.sv, main.cpp, mist_ep1.vlt
-│   └── results/                generated benchmark logs and report.md
-├── coremark/                   bare-metal CoreMark runner scripts & documentation
-├── dhrystone/                  Dhrystone 2.1 benchmark sources and runner
+│   └── mist_ep1_vregfile.sv    32 × 128-bit vector register file
+├── shared/                     shared leaf cells (ALU, RegFile, CSR, MulDiv, RVC, ImmGen, Branch)
+├── tb/                         testbenches
+├── tests/                      regression test baseline (expected.txt)
 ├── programs/                   directed scalar & vector test generators
-├── tb/                         SystemVerilog testbenches
-├── tests/                      regression baselines (expected.txt)
-└── third_party/compliance/     official Berkeley riscv-tests source tree
+└── sw/                         firmware, binary-to-hex utilities, linker script
 ```
 
 ---
