@@ -23,47 +23,36 @@ A compact **RV32IMAC** core with a vector unit, for linear algebra, signal proce
 
 | | |
 | :--- | :--- |
-| **ISA** | `RV32IMAC_Zicsr` + Vector / SIMD Extensions |
+| **ISA** | `RV32IMAC_Zicsr_Zifencei_Zicntr`, a subset of the vector extension, and custom SIMD instructions |
 | **Microarchitecture** | Multi-cycle FSM, non-pipelined, deterministic |
 | **Vector Engine** | 4-lane × 32-bit (128-bit) integer SIMD datapath |
 | **Vector Registers** | 32 × 128-bit vector register file |
-| **Vector Instructions** | Custom-0 opcode (`0x0B`) SIMD instructions + RVV 1.0 subset |
+| **Vector Instructions** | RVV 1.0 subset and SIMD instructions in the custom-0 opcode (`0x0B`) |
 | **Privilege Modes** | Machine (M) |
-| **Bus Interfaces** | Harvard memory architecture (64 KB IMEM, 64 KB DRAM, CLINT, tohost) |
-| **Debug** | RISC-V External Debug via JTAG (debug spec 0.13.2, DTM + DM) |
+| **Bus Interfaces** | Separate instruction and data ports, read data in the same cycle; no interrupt inputs |
+| **Debug** | Simple debug port (`-DRISCV_DEBUG`): halt, resume, register and CSR access |
 | **Target FPGA** | Digilent Arty A7-100T |
 
 ---
 
 ## Features
 
-- **RVV 1.0 subset:** `VLEN=128`, `SEW=32`, `LMUL ∈ {1,2}` with `vsetvli`, `vsetivli`, `vle32.v`, `vse32.v`, `vadd.vv`, `vmul.vv`, `vmacc.vv`, `vmv.v.x`, `vmv.x.s`, `vmseq.vv`, `vmerge.vvm`
-- **Misaligned loads and stores** complete in hardware as two memory accesses, without a trap
-- **Debugger functions:** halt, register and CSR inspection, single-step
+- **RVV 1.0 subset** for 32-bit elements that behaves as the specification says; every other vector instruction traps
+- **Misaligned loads and stores** of the scalar unit complete in hardware as two memory accesses, without a trap
 - **Plain SystemVerilog** without proprietary IP
 
 ---
 
-## Resource Utilization
+## Verification
 
-Synthesized and implemented using **AMD Vivado** for the `xc7a100tcsg324-1`.
-
-| Configuration | LUTs | BRAM | DSP |
-| :--- | :---: | :---: | :---: |
-| **MIST-EP1 Core** (OOC) | 10,931 | 0 | 48 |
-
----
-
-## Benchmark Metrics
-
-Measured on FPGA **Arty A7-100T**.
-
-| Benchmark | At 25 MHz |
+| Method | Result |
 | :--- | :--- |
-| **CoreMark 1.0** (10 iter) | **1.31 CoreMark/MHz** |
-| **Dhrystone 2.1** (1,000 runs) | **0.451 DMIPS/MHz** |
+| RISC-V architecture tests (`riscv-arch-test`, Sail reference), without the six vector CSR tests | **145 / 145** |
+| Random programs with vector instructions compared with Spike | 4,000,000 instructions, 0 differences |
+| Upstream `riscv-tests` for RV32IMAC and machine mode | 76 / 78; the others test triggers and memory protection |
+| Custom SIMD operations against a reference | 2,040,000 results, 0 wrong |
 
-Detailed results: **[tests.md](tests.md)**
+Details: [tests.md](tests.md).
 
 ---
 
@@ -72,10 +61,9 @@ Detailed results: **[tests.md](tests.md)**
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
 | **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
-| **Icarus Verilog** | 12.0 or later | Core simulation (`iverilog` / `vvp`) |
+| **Icarus Verilog** | 12.0 or later | RVFI check, co-simulation |
 | **Python** | 3.10 or later | Test-program builders and co-simulation |
-| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling firmware and test programs |
-| **Vivado** | 2023.2 *(optional)* | FPGA builds |
+| **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling test programs; needs vector support (`zve32x`) |
 
 Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
@@ -88,7 +76,8 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 ./build.sh rvfi       # RVFI self-check (use 'neg' for negative control)
 ./build.sh cosim      # co-simulate scalar instructions against golden ISA model
 ./build.sh clean      # remove build and simulation artifacts
-./run_debug.sh        # RISC-V Debug Module abstract commands verification
+./run_vector.sh       # RVV rules, traps, custom SIMD operations
+./run_debug.sh        # debug port test
 ./run_negative.sh     # deliberate fault and corruption control detection
 ./run_tests.sh        # full regression battery checked against tests/expected.txt
 ```
@@ -99,7 +88,25 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 
 ## Vector Instruction Set
 
+### RVV 1.0 Subset
+
+`VLEN` = 128. Element width 32 bits, `LMUL` 1 (up to 4 elements) or 2 (up to 8 elements, even register numbers).
+
+| Instructions | Notes |
+| :--- | :--- |
+| `vsetvli`, `vsetivli`, `vsetvl` | Any other element width or `LMUL` sets `vill`, and `vl` = 0 |
+| `vle32.v`, `vse32.v` | Unit-stride, may be masked; the address must be a multiple of 4 |
+| `vadd.vv`, `vmul.vv`, `vmacc.vv`, `vmseq.vv` | May be masked |
+| `vmerge.vvm`, `vmerge.vxm`, `vmv.v.v`, `vmv.v.x`, `vmv.x.s` | |
+| CSRs `vl`, `vtype`, `vlenb`, `vstart`, `vcsr`, `vxrm`, `vxsat` | `vstart` is always 0; the last three are storage only, for system software |
+
+All other vector instructions raise an illegal-instruction exception, and so do the ones above while `vill` is set or
+`mstatus.VS` is 0. Software must set `mstatus.VS` before it uses them. Tail and masked-off elements keep their value.
+Because this is a subset, `misa.V` is not set, and compilers must not vectorise on their own for this core.
+
 ### Custom-0 Packed-SIMD Instructions (`opcode = 0x0B`)
+
+They work on all four elements of any vector register `v0` to `v31`, whatever `vl` and `mstatus.VS` say.
 
 | funct3 | Mnemonic | Operation | Description |
 | :---: | :--- | :--- | :--- |
@@ -112,14 +119,17 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 | `0x6` | `VDOT rd, vs1, vs2` | `rd = Σ (vs1[i] * vs2[i])` | Signed 4-lane integer dot product reduction |
 | `0x7` | `VMV.X.S rd, vs1` | `rd = vs1[0]` | Extract lane 0 scalar to general-purpose register |
 
+The table is for `funct7` = 0. `funct7` = 1: `0x0` AND, `0x1` OR, `0x2` signed minimum, `0x3` signed maximum, `0x6` sum of the
+elements of `vs1`. `funct7` = 2: `0x0` shift left, `0x1` logical and `0x2` arithmetic shift right, `0x3` unsigned minimum. All other
+codes are illegal. The address of `VLOAD` and `VSTORE` must be a multiple of 4.
+
 ### Memory Map
 
 | Address Range | Size | Target / Device | Access | Description |
 | :--- | :---: | :--- | :---: | :--- |
-| `0x0000_0000 – 0x0000_FFFF` | 64 KB | **IMEM** (SRAM) | R/X | Instruction Memory / Reset Vector |
-| `0x0200_0000 – 0x0200_FFFF` | 64 KB | **CLINT** | R/W | Timer registers (`mtime`, `minstret`) |
-| `0x2000_0000` | 4 B | **tohost** | W | Test verdict & console mailbox |
-| `0x8000_0000 – 0x8000_FFFF` | 64 KB | **DRAM** (SRAM) | R/W | Data memory / Stack / Benchmark heap |
+| `0x0000_0000 – 0x0000_7FFF` | 32 KB | **IMEM** | R/X | Instruction memory, readable as data |
+| `0x2000_0000` | 4 B | **tohost** | W | Test verdict, for simulation |
+| `0x8000_0000 – 0x8000_7FFF` | 32 KB | **DRAM** | R/W | Data memory |
 
 ---
 
@@ -129,14 +139,15 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 MIST-EP1/
 ├── rtl/
 │   ├── mist_ep1_core.sv        multi-cycle RV32IMAC datapath & control FSM
-│   ├── mist_ep1_soc.sv         minimal SoC wrapper (IMEM, DRAM, CLINT, tohost)
+│   ├── mist_ep1_soc.sv         minimal SoC wrapper (IMEM, DRAM, tohost)
 │   ├── mist_ep1_valu.sv        4-lane SIMD ALU + dot-product reduction
 │   └── mist_ep1_vregfile.sv    32 × 128-bit vector register file
 ├── shared/                     shared leaf cells (ALU, RegFile, CSR, MulDiv, RVC, ImmGen, Branch)
 ├── tb/                         testbenches
 ├── tests/                      regression test baseline (expected.txt)
 ├── programs/                   directed scalar & vector test generators
-└── sw/                         firmware, binary-to-hex utilities, linker script
+├── verif/                      architecture tests and comparison with Spike: set-up and results
+└── sw/                         binary-to-hex utility
 ```
 
 ---
