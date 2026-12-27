@@ -1,3 +1,4 @@
 build.sh 0 3 0
 run_debug.sh 0 2 0
 run_negative.sh 0 0 7
+run_vector.sh 0 2 0

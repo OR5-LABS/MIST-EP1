@@ -1,46 +1,29 @@
-# MIST-EP1 — vector / SIMD RV32IM core
+# MIST-EP1: vector / SIMD RV32IMAC core
 
-The OR5 family's **vector / data-parallel class** — the archetype of the
-IISc I2SRV32-V systolic-vector core and RVV-class machines. A multi-cycle
-scalar core (no pipeline hazards) augmented with an 8 × 128-bit vector register
-file and a 4-lane (4 × int32) packed-SIMD datapath.
+> **Status: research prototype.** What has been tested is in [tests.md](../tests.md).
 
-## Vector ISA (custom-0 opcode `0x0B`, funct3-selected)
+A multi-cycle scalar core (no pipeline hazards) with a 32 × 128-bit vector register file and a 4-lane (4 × int32)
+datapath. The instruction sets are described in the [README](../README.md).
 
-| funct3 | Mnemonic        | Operation |
-|--------|-----------------|-----------|
-| 0 | `VADD.VV vd,vs1,vs2`  | lane-wise vd[i] = vs1[i] + vs2[i] |
-| 1 | `VSUB.VV vd,vs1,vs2`  | lane-wise subtract |
-| 2 | `VMUL.VV vd,vs1,vs2`  | lane-wise 32-bit multiply (low) |
-| 3 | `VXOR.VV vd,vs1,vs2`  | lane-wise xor |
-| 4 | `VLOAD  vd,(rs1)`     | 128-bit load (4×32 burst) from scalar address |
-| 5 | `VSTORE vs2,(rs1)`    | 128-bit store (4×32 burst) |
-| 6 | `VDOT   rd,vs1,vs2`   | scalar = signed Σ vs1[i]·vs2[i] (reduction) |
-| 7 | `VMV.X.S rd,vs1`      | scalar = lane 0 |
+## Microarchitecture
 
-## Verification (two-pronged)
-
-```bash
-./build.sh cosim
-```
-1. **Scalar smoke + golden co-simulation** — the RV32IM scalar core is proven
-   ISA-correct against `tools/golden_rv32im.py` (142 retires, byte-exact).
-2. **Self-checking vector smoke** — `programs/build_vsmoke.py` loads two vectors,
-   runs VADD/VMUL/VDOT/VMV, stores results back, and checks each lane against
-   build-time-computed golden values (`add=[6,8,10,12]`, `mul=[5,12,21,32]`,
-   `dot=70`). `tohost == 1` ⇒ the vector unit is correct.
-
-This split mirrors how the family verifies accelerators: ISA co-simulation for
-the scalar contract, build-time golden self-checking for custom datapath.
+- States: `FETCH → EXEC → {LOAD | MD | AMO | vector states} → FETCH`. One instruction at a time.
+- Custom vector arithmetic and RVV arithmetic at `LMUL` = 1 finish in `EXEC`. At `LMUL` = 2 the second register of the
+  group takes one more cycle (`S_VARITH2`).
+- Vector loads and stores move one 32-bit element per cycle through the scalar memory port.
+- The decoder accepts exactly the instructions that exist. Everything else in the vector opcodes is an illegal instruction, so
+  software cannot get a wrong result from an instruction that is missing.
+- No instruction stops in the middle: a misaligned address is found before the first access, the core has no other access
+  faults and no interrupt inputs. `vstart` therefore always reads 0.
 
 ## Files
 
 ```
-rtl/mist_ep1_vregfile.sv   8 x 128-bit vector register file
-rtl/mist_ep1_valu.sv       4-lane SIMD ALU + dot-product reduction
-rtl/mist_ep1_core.sv       multi-cycle scalar+vector FSM
+rtl/mist_ep1_vregfile.sv   32 × 128-bit vector register file
+rtl/mist_ep1_valu.sv       custom SIMD operations
+rtl/mist_ep1_core.sv       multi-cycle scalar and vector FSM, RVV lanes
 rtl/mist_ep1_soc.sv        SoC wrapper
-programs/build_vsmoke.py self-checking vector test generator
+programs/rvv_rules.S       rules of RVV 1.0
 ```
 
-Reuses the verified scalar leaf cells from `shared/three_sipp_esr/rtl`.
+The scalar leaf cells are in `shared/three_sipp_esr/rtl`.

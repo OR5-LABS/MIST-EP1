@@ -17,8 +17,7 @@
 //   6 VDOT   rd,vs1,vs2 (scalar = signed dot product)
 //   7 VMV.X.S rd,vs1    (scalar = lane 0)
 //
-// Scalar core verified by golden co-simulation (reuses the family leaf cells);
-// vector unit verified by a self-checking smoke with build-time golden values.
+// funct7 selects a bank: see mist_ep1_valu.sv. A subset of RVV 1.0 is described below.
 // ============================================================================
 `include "three_sipp_esr_pkg.sv"
 
@@ -45,8 +44,8 @@ module mist_ep1_core
   output logic [XLEN-1:0]   retire_rd_val
 `ifdef RISCV_DEBUG
   ,
-  // ---- RISC-V external debug (Debug Spec 0.13.2) ---------------------------
-  // A minimal-but-real Debug Module interface. Gated behind RISCV_DEBUG so the
+  // ---- debug port ----------------------------------------------------------
+  // Halt, resume and register access on parallel signals. Gated behind RISCV_DEBUG so the
   // compliance/SoC build (which never defines it) is byte-for-byte unaffected.
   //   halt   : dbg_haltreq makes the core enter debug mode at the next fetch
   //            boundary — it saves PC->dpc, sets dcsr.cause, parks in S_HALTED.
@@ -169,24 +168,22 @@ module mist_ep1_core
   wire vec_dot = is_vec && (vop == 3'd6);
   wire vec_mv  = is_vec && (vop == 3'd7);
   wire vec_scalar_wb = vec_dot | vec_mv;
+  // funct7 selects a bank of operations: 0 all, 1 funct3 0-3 and 6, 2 funct3 0-3; the rest does not exist
+  wire vec_exists = (funct7 == 7'd0) || (funct7 == 7'd1 && (vop <= 3'd3 || vop == 3'd6)) || (funct7 == 7'd2 && vop <= 3'd3);
 
   // ==========================================================================
   // RVV 1.0 subset — opcode OP-V (0x57), plus vector unit-stride load/store.
-  // VLEN=128, SEW=32. 32 vector regs (v0..v31). LMUL in {1,2}:
-  //   LMUL=1 -> VLMAX=4 elements (single reg); LMUL=2 -> VLMAX=8 (register pair,
-  //   {vreg, vreg+1}, processed in two lane-group beats: lg=0 low reg elems 0..3,
-  //   lg=1 high reg elems 4..7 — see the `lg`/S_VARITH2 machinery below).
-  //   vsetvli / vsetivli   configure vl = min(AVL, VLMAX(LMUL))  (LMUL from vtype)
-  //   vle32.v / vse32.v    unit-stride element load/store (over vl elems, pairs)
-  //   vadd.vv / vmul.vv    lane-wise int32 arithmetic (OPIVV / OPMVV); vm=0 -> v0.t
-  //   vmacc.vv             vd += vs1 * vs2 (OPMVV, reads vd via 3rd port)
-  //   vmv.v.x / vmv.x.s    scalar<->vector move
-  //   vmseq.vv             set-equal -> BIT-PACKED mask into vd (bit i = elem i)
-  //   vmerge.vvm           vd[i] = v0[i] ? vs1[i] : vs2[i]   (select by v0 mask)
-  // Masking (vm=0): masked-off elements keep their old destination (undisturbed),
-  // mask bit for element i is bit i of v0 (RVV bit-packed layout). vmseq/vmerge
-  // are single-register (mask ops), supported at vl<=4.
-  // Tail-undisturbed: destination elements at index >= vl keep their old value.
+  // VLEN=128, SEW=32 only, LMUL 1 (VLMAX 4) or 2 (VLMAX 8, a pair {vreg, vreg+1} with an
+  // even number, processed in two beats: see `lg` / S_VARITH2).
+  //   vsetvli / vsetivli / vsetvl   any other vtype sets vill and vl = 0
+  //   vle32.v / vse32.v    unit-stride, maskable
+  //   vadd.vv / vmul.vv / vmacc.vv    maskable
+  //   vmseq.vv             one bit per element, maskable
+  //   vmerge.vvm / vmerge.vxm / vmv.v.v / vmv.v.x / vmv.x.s
+  // Tail and masked-off elements are undisturbed, whatever vta and vma say.
+  // Everything else in these opcodes is an illegal instruction, and so are these
+  // instructions with vill = 1 or mstatus.VS = 0. vstart is always 0: no instruction
+  // stops in the middle.
   // ==========================================================================
   localparam logic [6:0] OP_V     = 7'b1010111;  // OP-V (0x57)
   localparam logic [6:0] OP_VLOAD = 7'b0000111;  // vector loads (0x07)
@@ -201,6 +198,7 @@ module mist_ep1_core
   wire is_opcfg    = is_opv && (funct3 == 3'b111);          // vset{i}vli
   wire rvv_vsetivli= is_opcfg && (instr[31:30] == 2'b11);   // AVL = uimm[4:0]
   wire rvv_vsetvli = is_opcfg && (instr[31] == 1'b0);       // AVL = x[rs1]
+  wire rvv_vsetvl  = is_opcfg && (funct7 == 7'b1000000);    // AVL = x[rs1], vtype = x[rs2]
   wire is_opivv    = is_opv && (funct3 == 3'b000);
   wire is_opmvv    = is_opv && (funct3 == 3'b010);
   wire is_opivx    = is_opv && (funct3 == 3'b100);
@@ -208,8 +206,10 @@ module mist_ep1_core
   wire rvv_vadd  = is_opivv && (rvv_funct6 == 6'b000000);
   wire rvv_vmul  = is_opmvv && (rvv_funct6 == 6'b100101);
   wire rvv_vmacc = is_opmvv && (rvv_funct6 == 6'b101101);
-  wire rvv_vmvvx = is_opivx && (rvv_funct6 == 6'b010111);   // vmv.v.x (OPIVX)
-  wire rvv_vmvxs = is_opmvv && (rvv_funct6 == 6'b010000) && (rs1 == 5'd0); // vmv.x.s
+  wire rvv_vmvvx = is_opivx && (rvv_funct6 == 6'b010111) && rvv_vm  && (rs2 == 5'd0);   // vmv.v.x (OPIVX)
+  wire rvv_vmvvv = is_opivv && (rvv_funct6 == 6'b010111) && rvv_vm  && (rs2 == 5'd0);   // vmv.v.v
+  wire rvv_vmergex = is_opivx && (rvv_funct6 == 6'b010111) && !rvv_vm;                   // vmerge.vxm
+  wire rvv_vmvxs = is_opmvv && (rvv_funct6 == 6'b010000) && (rs1 == 5'd0) && rvv_vm; // vmv.x.s
   // vmseq.vv (OPIVV f6=011000): set-equal, writes a 1-bit-per-element mask to vd.
   wire rvv_vmseq = is_opivv && (rvv_funct6 == 6'b011000);
   // vmerge.vvm / vmv.v.v share OPIVV f6=010111: vm=0 -> vmerge (v0-select),
@@ -218,27 +218,44 @@ module mist_ep1_core
 
   // arith ops that write a vreg through the lane datapath (subject to masking):
   wire rvv_arith   = rvv_vadd | rvv_vmul | rvv_vmacc | rvv_vmvvx
-                     | rvv_vmseq | rvv_vmerge;
-  wire rvv_vle     = (opcode == OP_VLOAD)  && (funct3 == 3'b110);  // vle32.v
-  wire rvv_vse     = (opcode == OP_VSTORE) && (funct3 == 3'b110);  // vse32.v
+                     | rvv_vmseq | rvv_vmerge | rvv_vmergex | rvv_vmvvv;
+  // nf = 0, mew = 0, mop = unit-stride, lumop = 0: no segment, strided, indexed, whole-register or fault-only-first
+  wire rvv_unit    = (funct3 == 3'b110) && (instr[31:26] == 6'd0) && (rs2 == 5'd0);
+  wire rvv_vle     = (opcode == OP_VLOAD)  && rvv_unit;            // vle32.v
+  wire rvv_vse     = (opcode == OP_VSTORE) && rvv_unit;            // vse32.v
   wire is_rvv      = is_opv | rvv_vle | rvv_vse;
 
   // ---- vtype / vl CSR state ------------------------------------------------
   logic [31:0] vl_r;      // active vector length (elements)
+  logic [2:0]  vcsr_r;    // {vxrm[1:0], vxsat}
   logic [31:0] vtype_r;   // packed vtype ({...,vlmul[2:0]} in low bits)
-  // LMUL is encoded in vtype[2:0]: 000=m1, 001=m2. We support m1/m2 (>=m4 clamps
-  // to m2's VLMAX here). Active LMUL comes from the committed vtype_r.
+  // LMUL is encoded in vtype[2:0]: 000=m1, 001=m2; nothing else is supported.
+  wire        vill      = vtype_r[31];
   wire        lmul2_r   = (vtype_r[2:0] == 3'b001);   // current op runs at LMUL=2?
-  wire [31:0] vlmax_cur = lmul2_r ? VLMAX2 : VLMAX1;
 
-  // vsetvli:  zimm = instr[30:20];  vsetivli: zimm = instr[29:20], AVL = uimm[4:0]
   wire [31:0] rvv_avl   = rvv_vsetivli ? {27'd0, rs1} /* uimm in rs1 field */ : rdata1;
-  wire [31:0] rvv_vtype = rvv_vsetivli ? {22'd0, instr[29:20]} : {21'd0, instr[30:20]};
-  // VLMAX for the vtype being *set* this cycle (uses the new vlmul field).
-  wire        newvt_lmul2 = (rvv_vtype[2:0] == 3'b001);
-  wire [31:0] rvv_vlmax   = newvt_lmul2 ? VLMAX2 : VLMAX1;
-  // vl = min(AVL, VLMAX).
-  wire [31:0] rvv_newvl = (rvv_avl > rvv_vlmax) ? rvv_vlmax : rvv_avl;
+  wire [31:0] rvv_reqvt = rvv_vsetivli ? {22'd0, instr[29:20]} : rvv_vsetvl ? rdata2 : {21'd0, instr[30:20]};
+  wire        rvv_keepvl  = !rvv_vsetivli && rs1 == 5'd0 && rd == 5'd0;
+  wire        newvt_ok    = (rvv_reqvt[31:8] == 24'd0) && (rvv_reqvt[5:3] == 3'b010) && (rvv_reqvt[2:1] == 2'b00) &&   // e32, m1 or m2
+                              !(rvv_keepvl && (vill || lmul2_r != rvv_reqvt[0]));                                        // keeping vl needs the same VLMAX
+  wire [31:0] rvv_vtype   = newvt_ok ? rvv_reqvt : 32'h8000_0000;
+  wire [31:0] rvv_vlmax   = rvv_reqvt[0] ? VLMAX2 : VLMAX1;
+  // vl = min(AVL, VLMAX). rs1 = x0 (not for vsetivli): VLMAX, or with rd = x0 the old vl
+  wire [31:0] rvv_want    = (rvv_vsetivli || rs1 != 5'd0) ? rvv_avl : (rd != 5'd0) ? 32'hFFFF_FFFF : vl_r;
+  wire [31:0] rvv_newvl   = !newvt_ok ? 32'd0 : (rvv_want > rvv_vlmax) ? rvv_vlmax : rvv_want;
+
+  // register groups: with LMUL = 2 the numbers are even; a masked instruction does not
+  // write v0, except a mask; the mask that vmseq.vv writes may overlap a source group
+  // in its first register only
+  wire rvv_uses1  = rvv_vadd | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmvvv;
+  wire rvv_uses2  = rvv_vadd | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmergex;
+  wire rvv_badreg = (lmul2_r && ((rvv_uses1 && rs1[0]) || (rvv_uses2 && rs2[0]) || ((rvv_arith || rvv_vle || rvv_vse) && !rvv_vmseq && rd[0]) ||
+                                 (rvv_vmseq && (rd == rs1 + 5'd1 || rd == rs2 + 5'd1)))) ||
+                    (!rvv_vm && (rvv_arith || rvv_vle) && !rvv_vmseq && rd == 5'd0);
+  wire vs_off;                                         // mstatus.VS = 0
+  wire vec_illegal = (is_vec && !vec_exists) ||
+                     ((is_opv || opcode == OP_VLOAD || opcode == OP_VSTORE) &&
+                      (vs_off || !(rvv_vsetivli || rvv_vsetvli || rvv_vsetvl || ((rvv_arith || rvv_vmvxs || rvv_vle || rvv_vse) && !vill && !rvv_badreg))));
 
   // ---- debug-mode state (RISC-V external debug) ----------------------------
   // Only meaningful under RISCV_DEBUG; when that macro is undefined these signals
@@ -300,7 +317,7 @@ module mist_ep1_core
 
   // ---- vector register file + ALU ------------------------------------------
   // The RVV path (below) reads/writes v0..v31 by full 5-bit index; the legacy
-  // packed-SIMD path reads vs1=rs1/vs2=rs2 and writes vd=rd within v0..v7.
+  // packed-SIMD path reads vs1=rs1/vs2=rs2 and writes vd=rd, any of v0..v31.
   logic [127:0] vd1, vd2, vd3, vd0, valu_y, vwd;
   logic [31:0]  valu_scalar;
   logic         vwe;
@@ -320,7 +337,7 @@ module mist_ep1_core
                       .y(valu_y), .scalar_y(valu_scalar));
 
   // ---- vregfile address muxing (legacy packed-SIMD vs RVV) -----------------
-  // Legacy custom-0 path uses v0..v7 (low 3 bits). RVV uses full 5-bit indices:
+  // Both the custom-0 path and RVV use full 5-bit indices:
   //   OPIVV/OPMVV: vs1=instr[19:15], vs2=instr[24:20]. In mist_ep1_valu the
   //   'a' operand is vd1 and 'b' is vd2; RVV computes elementwise on vs1,vs2 so
   //   we map vd1<-vs1 (rs1) and vd2<-vs2 (rs2) directly (already the wiring).
@@ -331,11 +348,12 @@ module mist_ep1_core
   always_comb begin
     if (rvv_vse) begin  // vse32.v: vs3 = rd (+lg), other ports unused
       vrf_ra1 = rd + lg5; vrf_ra2 = rd + lg5; vrf_ra3 = rd + lg5; vrf_wa = rd + lg5;
+    end else if (rvv_vmseq) begin  // the mask is one register, also at LMUL=2
+      vrf_ra1 = rs1 + lg5; vrf_ra2 = rs2 + lg5; vrf_ra3 = rd; vrf_wa = rd;
     end else if (is_rvv) begin  // RVV arith/load: vs1=rs1, vs2=rs2, vd=rd (all +lg)
       vrf_ra1 = rs1 + lg5; vrf_ra2 = rs2 + lg5; vrf_ra3 = rd + lg5; vrf_wa = rd + lg5;
-    end else begin              // legacy packed-SIMD: v0..v7, no lane-group
-      vrf_ra1 = {2'b0, rs1[2:0]}; vrf_ra2 = {2'b0, rs2[2:0]};
-      vrf_ra3 = {2'b0, rd[2:0]};  vrf_wa  = {2'b0, rd[2:0]};
+    end else begin              // packed-SIMD, no lane-group
+      vrf_ra1 = rs1; vrf_ra2 = rs2; vrf_ra3 = rd; vrf_wa = rd;
     end
   end
 
@@ -359,11 +377,14 @@ module mist_ep1_core
       3'd2: rvv_lane = c + a * b;       // vmacc.vv (vd += vs1*vs2)
       3'd3: rvv_lane = scl;             // vmv.v.x (splat x[rs1])
       3'd4: rvv_lane = (a == b) ? 32'd1 : 32'd0;   // vmseq.vv (per-elem compare)
+      3'd6: rvv_lane = a;               // vmv.v.v
+      3'd7: rvv_lane = mbit ? scl : b;  // vmerge.vxm: v0-bit ? x[rs1] : vs2
       default: rvv_lane = mbit ? a : b; // vmerge.vvm: v0-bit ? vs1 : vs2
     endcase
   endfunction
   wire [2:0] rvv_sel = rvv_vmul   ? 3'd1 : rvv_vmacc  ? 3'd2 :
                        rvv_vmvvx  ? 3'd3 : rvv_vmseq  ? 3'd4 :
+                       rvv_vmvvv  ? 3'd6 : rvv_vmergex ? 3'd7 :
                        rvv_vmerge ? 3'd5 : 3'd0;
   // global element index base for this beat: 4*lg (lanes 4..7 at lg=1, LMUL=2).
   wire [3:0] eidx0 = {2'd0, lg, 2'b00};       // = 4*lg   (0 or 4)
@@ -383,11 +404,8 @@ module mist_ep1_core
   wire [31:0] r3 = rvv_lane(rvv_sel, s1_3, s2_3, vd_3, rdata1, sb3);
 
   // active(i): lane i is written iff its element index < vl AND (unmasked OR v0
-  // predicate set). vmerge and vmseq ignore the v0 *predicate* (vmerge uses v0
-  // as a select — always writes in-bounds; vmseq is a mask-producing op, also
-  // writing every in-bounds element). So mask-predication applies to vadd/vmul/
-  // vmacc/vmv.v.x only.
-  wire predicated = !(rvv_vmerge | rvv_vmseq);
+  // bit set). The merges use v0 to select, so they write every element below vl.
+  wire predicated = !(rvv_vmerge | rvv_vmergex);
   wire act0 = (ei0 < vl_r) && (!predicated || mb0);
   wire act1 = (ei1 < vl_r) && (!predicated || mb1);
   wire act2 = (ei2 < vl_r) && (!predicated || mb2);
@@ -399,14 +417,12 @@ module mist_ep1_core
     act1 ? r1 : vd_1,
     act0 ? r0 : vd_0
   };
-  // vmseq.vv produces a BIT-PACKED mask (RVV layout): element i -> bit i of vd.
-  // Bit i = (vs1[i]==vs2[i]) for i<vl, else 0. Single-register op (mask regs are
-  // one vreg regardless of LMUL); supported for vl<=4 here (bits [3:0]).
-  wire [3:0] mseq_bits = { (ei3<vl_r) && (s1_3==s2_3),
-                           (ei2<vl_r) && (s1_2==s2_2),
-                           (ei1<vl_r) && (s1_1==s2_1),
-                           (ei0<vl_r) && (s1_0==s2_0) };
-  wire [127:0] rvv_mseq_y = {124'd0, mseq_bits};
+  // vmseq.vv writes one bit per element: element i -> bit i of vd. Bits of inactive and
+  // tail elements, and all bits above, keep their value.
+  wire [3:0] mseq_new = { s1_3==s2_3, s1_2==s2_2, s1_1==s2_1, s1_0==s2_0 }, mseq_act = { act3, act2, act1, act0 };
+  wire [3:0] mseq_old = lg ? vd3[7:4] : vd3[3:0];
+  wire [3:0] mseq_4   = (mseq_new & mseq_act) | (mseq_old & ~mseq_act);
+  wire [127:0] rvv_mseq_y = lg ? {vd3[127:8], mseq_4, vd3[3:0]} : {vd3[127:4], mseq_4};
   // final vreg writeback datum for an arith/mask/merge op.
   wire [127:0] rvv_arith_y = rvv_vmseq ? rvv_mseq_y : rvv_arith_dat;
   // vmv.x.s : element 0 of vs2 -> GPR rd
@@ -487,18 +503,21 @@ module mist_ep1_core
             3'b101:d_alu_op=alu_op_e'((funct7==7'b0100000)?ALU_SRA:ALU_SRL);
             3'b110:d_alu_op=ALU_OR; 3'b111:d_alu_op=ALU_AND; default:d_illegal=1;
           endcase
-          if (funct7!=7'b0000000 && funct7!=7'b0100000) d_illegal=1;
+          if (funct7!=7'b0000000 && !(funct7==7'b0100000 && (funct3==3'b000 || funct3==3'b101))) d_illegal=1;
         end
       end
       OP_SYSTEM: begin
         if (funct3==3'b000) begin
           unique case (sys_imm12)
             12'h000:d_is_ecall=1; 12'h001:d_is_ebreak=1; 12'h302:d_is_mret=1;
+            12'h105: ;                             // WFI completes at once
             default:d_illegal=1;
           endcase
-        end else begin d_is_csr=1; d_reg_we=1; d_wb_sel=WB_CSR; end
+          if (rs1!=5'd0 || rd!=5'd0) begin d_is_ecall=0; d_is_ebreak=0; d_is_mret=0; d_illegal=1; end
+        end else if (funct3==3'b100) d_illegal=1;
+        else begin d_is_csr=1; d_reg_we=1; d_wb_sel=WB_CSR; end
       end
-      OP_FENCE:  ;
+      OP_FENCE:  if (funct3[2:1]!=2'b00) d_illegal=1;   // FENCE, FENCE.I: memory accesses are already in order
       OP_CUSTOM0: ;   // legacy packed-SIMD ops handled by the vector datapath
       OP_V:       ;   // RVV OP-V (arith / config / vmv) handled by RVV datapath
       OP_VLOAD:   ;   // RVV vle32.v handled by RVV datapath
@@ -516,9 +535,10 @@ module mist_ep1_core
   logic br_taken;
   three_sipp_esr_branch u_br (.br_op(d_br_op), .a(rdata1), .b(rdata2), .taken(br_taken));
 
+  wire ex_trap;
   logic md_busy, md_done; logic [XLEN-1:0] md_result;
   three_sipp_esr_muldiv u_md (
-    .clk(clk), .rst(rst), .start(state==S_EXEC && d_is_md),
+    .clk(clk), .rst(rst), .start(state==S_EXEC && d_is_md && !ex_trap),
     .op(d_md_op), .a(rdata1), .b(rdata2),
     .busy(md_busy), .done(md_done), .result(md_result)
   );
@@ -526,7 +546,9 @@ module mist_ep1_core
   wire  [1:0]      csr_fn = funct3[1:0];
   wire             csr_imm_mode = funct3[2];
   wire  [XLEN-1:0] csr_src = csr_imm_mode ? {27'b0, rs1} : rdata1;
-  logic [XLEN-1:0] csr_rdata, csr_wval;
+  logic [XLEN-1:0] csr_rdata, csr_file, csr_wval;
+  assign csr_rdata = (sys_imm12 == 12'hC20) ? vl_r : (sys_imm12 == 12'hC21) ? vtype_r : (sys_imm12 == 12'hC22) ? 32'd16 : (sys_imm12 == 12'h008) ? 32'd0 :
+                     (sys_imm12 == 12'h009) ? {31'd0, vcsr_r[0]} : (sys_imm12 == 12'h00A) ? {30'd0, vcsr_r[2:1]} : (sys_imm12 == 12'h00F) ? {29'd0, vcsr_r} : csr_file;
   always_comb unique case (csr_fn)
     2'b01:  csr_wval = csr_src;
     2'b10:  csr_wval = csr_rdata |  csr_src;
@@ -552,16 +574,35 @@ module mist_ep1_core
 
   // a valid AMO decodes to d_illegal (opcode not in the base case) but must NOT
   // trap; mask it out here so the base decode stays untouched for the family.
-  wire illegal_eff = d_illegal && !amo_valid;
+  // CSRs that exist; access to any other one, and a write to a read-only one, is illegal
+  function automatic logic csr_exists(input logic [11:0] a);
+    casez (a)      // first match wins
+      12'h300, 12'h301, 12'h304, 12'h305, 12'h310, 12'h320,        // mstatus misa mie mtvec mstatush mcountinhibit
+      12'h340, 12'h341, 12'h342, 12'h343, 12'h344,                 // mscratch mepc mcause mtval mip
+      12'hB00, 12'hB02, 12'hB80, 12'hB82,                          // mcycle(h) minstret(h)
+      12'hC00, 12'hC02, 12'hC80, 12'hC82,                          // cycle(h) instret(h)
+      12'hF11, 12'hF12, 12'hF13, 12'hF14, 12'hF15: csr_exists = 1'b1;   // identification
+      12'b1011_?00?_????, 12'b0011_001?_????: csr_exists = (a[4:0] >= 5'd3);   // mhpmcounter(h), mhpmevent 3..31: zero
+      default: csr_exists = 1'b0;
+    endcase
+  endfunction
+  // vxsat, vxrm and vcsr are plain storage: system software saves and clears them, but no instruction here uses them
+  wire is_vcsrw  = (sys_imm12 == 12'h008) || (sys_imm12 == 12'h009) || (sys_imm12 == 12'h00A) || (sys_imm12 == 12'h00F);
+  wire is_vcsr   = is_vcsrw || (sys_imm12 == 12'hC20) || (sys_imm12 == 12'hC21) || (sys_imm12 == 12'hC22);   // and vl vtype vlenb
+  wire csr_fault = d_is_csr && (!(csr_exists(sys_imm12) || (is_vcsr && !vs_off)) || (csr_do_write && sys_imm12[11:10] == 2'b11));
+  wire illegal_eff = (d_illegal && !amo_valid) || vec_illegal || csr_fault;
+  // misaligned: atomics and vector accesses must be aligned (scalar loads and stores need not)
+  wire mis_ld = ((is_lr && amo_valid) || vec_vld || (rvv_vle && vl_r != 0)) && rdata1[1:0] != 2'b00;
+  wire mis_st = ((amo_valid && !is_lr) || vec_vst || (rvv_vse && vl_r != 0)) && rdata1[1:0] != 2'b00;
   // ebreak-into-debug: when dcsr.ebreakm is set an EBREAK in M-mode enters debug
   // mode (saves pc->dpc, cause=1) instead of taking a breakpoint trap. Only
   // meaningful under RISCV_DEBUG (dcsr_ebreakm folds to 0 otherwise), so the
   // non-debug core keeps the original EBREAK-traps-to-mtvec behaviour exactly.
   wire ebreak_to_debug = (state==S_EXEC) && d_is_ebreak && dcsr_ebreakm && !dbg_mode;
   // An EBREAK that enters debug must NOT also raise a breakpoint trap.
-  wire ex_trap = (state==S_EXEC) &&
-                 (illegal_eff | d_is_ecall | (d_is_ebreak && !ebreak_to_debug));
-  wire [3:0] ex_cause = illegal_eff ? CAUSE_ILLEGAL :
+  assign ex_trap = (state==S_EXEC) &&
+                 (illegal_eff | mis_ld | mis_st | d_is_ecall | (d_is_ebreak && !ebreak_to_debug));
+  wire [3:0] ex_cause = illegal_eff ? CAUSE_ILLEGAL : mis_ld ? 4'd4 : mis_st ? 4'd6 :
                         d_is_ecall ? CAUSE_ECALL_M : CAUSE_BREAKPOINT;
   logic [XLEN-1:0] mtvec_w, mepc_w;
 
@@ -611,15 +652,16 @@ module mist_ep1_core
   // a memory-accessing AMO in S_EXEC starts the RMW: LR, any AMO<op>, or an SC
   // whose reservation is still valid. An SC that fails does NO memory access and
   // commits directly in S_EXEC (writing 1 to rd).
-  wire amo_mem_ex = (state==S_EXEC) && amo_valid &&
+  wire amo_mem_ex = (state==S_EXEC) && amo_valid && !ex_trap &&
                     (is_lr || is_amo_rmw || (is_sc && sc_ok));
 
   // RVV memory ops leave S_EXEC into S_RVLD/S_RVST unless vl==0 (then commit now).
   wire rvv_mem_go = (rvv_vle | rvv_vse) && (vl_r != 0);
+  wire rvv_mem_act = rvv_vm || vd0[vcnt];          // the element is active
   // An LMUL=2 arithmetic op needs a 2nd register beat (S_VARITH2) before it
   // retires; at LMUL=1 it commits directly in S_EXEC.
   wire rvv_arith_2beat = rvv_arith && lmul2_r;
-  wire commit = (state==S_EXEC && !d_mem_re && !d_is_md && !vec_vld && !vec_vst
+  wire commit = (state==S_EXEC && ex_trap) || (state==S_EXEC && !d_mem_re && !d_is_md && !vec_vld && !vec_vst
                               && !rvv_mem_go && !(d_mem_we && mis) && !amo_mem_ex
                               && !rvv_arith_2beat && !ebreak_to_debug) ||
                 (state==S_VARITH2) ||          // LMUL=2 arith 2nd beat retires here
@@ -630,13 +672,16 @@ module mist_ep1_core
                 (state==S_AMO_LD && is_lr) ||   // LR.W: load-only, commits after read
                 (state==S_AMO_ST);              // AMO<op> / SC-success: write beat
 
-  three_sipp_esr_csr #(.MISA_VAL((32'b01<<30)|(1<<0)|(1<<2)|(1<<8)|(1<<12)|(1<<23))) u_csr (  // RV32IMAC + X (packed-SIMD vector)
+  three_sipp_esr_csr #(.MISA_VAL((32'b01<<30)|(1<<0)|(1<<2)|(1<<8)|(1<<12)|(1<<23)), .MIE_MASK(32'd0), .VS(1'b1)) u_csr (  // RV32IMAC + X (packed-SIMD vector)
     .clk(clk), .rst(rst),
-    .csr_addr(sys_imm12), .csr_rdata(csr_rdata),
+    .csr_addr(sys_imm12), .csr_rdata(csr_file),
     .csr_we(commit && csr_do_write && !ex_trap), .csr_wdata(csr_wval),
-    .trap_set(commit && ex_trap), .trap_cause(ex_cause),
-    .trap_epc(pc), .trap_tval((d_is_ebreak && !illegal_eff) ? pc : 32'b0),  // EBREAK: mtval = its address
-    .mret(commit && d_is_mret), .retire(commit),
+    .trap_set(commit && ex_trap), .trap_cause({1'b0, ex_cause}),
+    .trap_epc(pc), .trap_tval(illegal_eff ? instr : (mis_ld | mis_st) ? rdata1 : d_is_ebreak ? pc : 32'b0),
+    .mret(commit && d_is_mret && !ex_trap), .retire({1'b0, commit && !ex_trap}),
+    .ev_branch(1'b0), .ev_brtaken(1'b0), .ev_load(1'b0), .ev_store(1'b0),
+    .vs_dirty(vwe || (commit && is_opcfg && !ex_trap) || (commit && csr_do_write && !ex_trap && is_vcsrw)), .vs_off_o(vs_off),
+    .priv_o(), .fetch_m_o(), .data_m_o(), .mmwp_o(), .mml_o(), .pmpcfg_o(), .pmpaddr_o(), .tw_o(),
     .trap_interrupt(1'b0), .irq_timer(1'b0), .irq_soft(1'b0), .irq_ext(1'b0),
     .irq_req(), .irq_cause(),
     .mtvec_o(mtvec_w), .mepc_o(mepc_w)
@@ -656,9 +701,9 @@ module mist_ep1_core
   assign dmem_addr = is_amo_mem ? {rdata1[XLEN-1:2],2'b00} :
                      is_rvmem ? {rvv_eaddr[XLEN-1:2],2'b00} :
                      is_vmem  ? {vaddr[XLEN-1:2],2'b00} : sc_addr;
-  assign dmem_re   = (state==S_LOAD) || (state==S_LOAD2) || (state==S_VLD) || (state==S_RVLD)
+  assign dmem_re   = (state==S_LOAD) || (state==S_LOAD2) || (state==S_VLD) || (state==S_RVLD && rvv_mem_act)
                      || (state==S_AMO_LD);
-  assign dmem_we   = is_store_ex || (state==S_STORE2) || (state==S_VST) || (state==S_RVST)
+  assign dmem_we   = is_store_ex || (state==S_STORE2) || (state==S_VST) || (state==S_RVST && rvv_mem_act)
                      || (state==S_AMO_ST);
   // AMO<op> stores op(amo_t,rs2); SC.W stores rs2. Always the full aligned word.
   wire [31:0] amo_wdata = is_sc ? rdata2 : amo_res;
@@ -709,10 +754,10 @@ module mist_ep1_core
   wire [31:0] rvv_le2 = (rvv_mem_ln==2'd2) ? dmem_rdata : vld_data[95:64];
   wire [31:0] rvv_le3 = (rvv_mem_ln==2'd3) ? dmem_rdata : vld_data[127:96];
   wire [127:0] rvv_ld_y = {
-    (ld_e3 < vl_r) ? rvv_le3 : vd_3,
-    (ld_e2 < vl_r) ? rvv_le2 : vd_2,
-    (ld_e1 < vl_r) ? rvv_le1 : vd_1,
-    (ld_e0 < vl_r) ? rvv_le0 : vd_0
+    (ld_e3 < vl_r && (rvv_vm || vd0[ld_e3[2:0]])) ? rvv_le3 : vd_3,
+    (ld_e2 < vl_r && (rvv_vm || vd0[ld_e2[2:0]])) ? rvv_le2 : vd_2,
+    (ld_e1 < vl_r && (rvv_vm || vd0[ld_e1[2:0]])) ? rvv_le1 : vd_1,
+    (ld_e0 < vl_r && (rvv_vm || vd0[ld_e0[2:0]])) ? rvv_le0 : vd_0
   };
 
   assign vwd = ((state==S_RVLD)||(state==S_VARITH2)) ? ((state==S_RVLD) ? rvv_ld_y : rvv_arith_y) :
@@ -722,7 +767,7 @@ module mist_ep1_core
   // (rvv_grp_last) so LMUL=2 commits both registers of the pair. Arith writes
   // in S_EXEC (beat lg=0, whether or not it also commits) and, for LMUL=2,
   // again in S_VARITH2 (beat lg=1). ex_trap suppresses the write.
-  assign vwe = (commit && vec_alu) || (state==S_VLD && vld_last) ||
+  assign vwe = (commit && vec_alu && !ex_trap) || (state==S_VLD && vld_last) ||
                (state==S_EXEC && rvv_arith && !ex_trap) ||
                (state==S_VARITH2) ||
                (state==S_RVLD && rvv_grp_last);
@@ -772,7 +817,7 @@ module mist_ep1_core
   always_ff @(posedge clk) begin
     if (rst) begin
       state <= S_FETCH; pc <= RESET_PC; instr <= 32'h0000_0013; vcnt <= 3'd0;
-      vl_r <= 32'd0; vtype_r <= 32'd0; lg <= 1'b0;
+      vl_r <= 32'd0; vtype_r <= 32'h8000_0000; vcsr_r <= 3'd0; lg <= 1'b0;
       resv_valid <= 1'b0; resv_addr <= '0; amo_t <= '0;
       instr_c <= 1'b0; f_w0 <= 32'h0;
       dbg_mode <= 1'b0; dpc <= '0; dscratch0 <= '0;
@@ -793,13 +838,18 @@ module mist_ep1_core
         dbg_ar_done <= 1'b1;
         if (dbg_ar_write && dbg_ar_csr) unique case (dbg_ar_regno)
           12'h7b0: dcsr_ebreakm <= dbg_ar_wdata[15];
-          12'h7b1: dpc          <= dbg_ar_wdata;
+          12'h7b1: dpc          <= {dbg_ar_wdata[XLEN-1:1], 1'b0};
           12'h7b2: dscratch0    <= dbg_ar_wdata;
           default: ;
         endcase
       end
       if (!dbg_ar_valid) dbg_ar_busy <= 1'b0;
 `endif
+      if (commit && csr_do_write && !ex_trap) begin
+        if (sys_imm12 == 12'h009) vcsr_r[0]   <= csr_wval[0];
+        if (sys_imm12 == 12'h00A) vcsr_r[2:1] <= csr_wval[1:0];
+        if (sys_imm12 == 12'h00F) vcsr_r      <= csr_wval[2:0];
+      end
       // vtype/vl update on vsetvli/vsetivli commit (single-cycle in S_EXEC)
       if (state==S_EXEC && is_opcfg && !ex_trap) begin
         vl_r    <= rvv_newvl;
@@ -837,18 +887,18 @@ module mist_ep1_core
           end
           else if (d_mem_re && !ex_trap)        state <= S_LOAD;
           else if (d_is_md  && !ex_trap)        state <= S_MD;
-          else if (vec_vld)                     begin state <= S_VLD; vcnt <= 2'd0; end
-          else if (vec_vst)                     begin state <= S_VST; vcnt <= 2'd0; end
-          else if (rvv_vle && rvv_mem_go)       begin state <= S_RVLD; vcnt <= 3'd0; end
-          else if (rvv_vse && rvv_mem_go)       begin state <= S_RVST; vcnt <= 3'd0; end
+          else if (vec_vld && !ex_trap)         begin state <= S_VLD; vcnt <= 2'd0; end
+          else if (vec_vst && !ex_trap)         begin state <= S_VST; vcnt <= 2'd0; end
+          else if (rvv_vle && rvv_mem_go && !ex_trap) begin state <= S_RVLD; vcnt <= 3'd0; end
+          else if (rvv_vse && rvv_mem_go && !ex_trap) begin state <= S_RVST; vcnt <= 3'd0; end
           else if (rvv_arith_2beat && !ex_trap) begin
             // LMUL=2 arith: beat lg=0 wrote v[rd] this cycle; advance to beat 1.
             lg <= 1'b1; state <= S_VARITH2;
           end
           else if (d_mem_we && !ex_trap && mis) state <= S_STORE2;  // misaligned store
           else begin
-            // a plain store drops the reservation (single-hart approximation)
-            if (d_mem_we && !ex_trap) resv_valid <= 1'b0;
+            // a plain store or a trap drops the reservation (single-hart approximation)
+            if (d_mem_we || ex_trap) resv_valid <= 1'b0;
             pc <= next_pc; state <= S_FETCH;
           end
         end
@@ -876,7 +926,7 @@ module mist_ep1_core
           else     begin pc <= next_pc; state <= S_FETCH; end
         end
         S_LOAD2:  begin pc <= next_pc; state <= S_FETCH; end
-        S_STORE2: begin pc <= next_pc; state <= S_FETCH; end
+        S_STORE2: begin resv_valid <= 1'b0; pc <= next_pc; state <= S_FETCH; end
         S_MD:   if (md_done) begin pc <= next_pc; state <= S_FETCH; end
         S_VLD: begin
           unique case (vcnt[1:0])   // capture lanes 0..2; lane 3 written via vld_full

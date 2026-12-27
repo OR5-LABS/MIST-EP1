@@ -76,8 +76,8 @@
   <text x="35" y="190" font-size="12" fill="#555">VMUL, VXOR, VDOT, VMV</text>
   <text x="25" y="215" font-size="13" fill="#333">• RVV 1.0 Subset: VLEN=128</text>
   <text x="35" y="235" font-size="12" fill="#555">SEW=32, LMUL in {1,2}</text>
-  <text x="25" y="260" font-size="13" fill="#333">• Verilator Benchmark Suite</text>
-  <text x="25" y="285" font-size="13" fill="#333">• Memory: 64KB IMEM / DRAM</text>
+  <text x="25" y="260" font-size="13" fill="#333">• Other vector ops: trap</text>
+  <text x="25" y="285" font-size="13" fill="#333">• Memory: 32KB IMEM / DRAM</text>
 </g>
 
 </g>

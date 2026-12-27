@@ -5,9 +5,7 @@
 // each register holds VLEN/SEW = 4 x int32 elements at SEW=32/LMUL=1.
 //
 // Four async read ports (vd1/vd2 for vs1/vs2, vd3 for the vmacc accumulator vd,
-// vd0 for the v0 mask register) and one sync write port. Address ports are 5
-// bits; the legacy packed-SIMD path drives only v0..v7 via the low 3 bits
-// (zero-extended by the core).
+// vd0 for the v0 mask register) and one sync write port.
 // No hard-wired-zero convention (v0 is a real register in RVV).
 // ============================================================================
 module mist_ep1_vregfile (

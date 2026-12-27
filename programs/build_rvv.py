@@ -134,6 +134,8 @@ def check(pc,reg,expected):
     return pc
 
 pc=0
+# vector instructions are legal only with mstatus.VS != 0
+pc=emit(pc,*li(1,0x600)); pc=emit(pc,I(0x300,1,2,0,0x73))   # csrs mstatus, x1
 # --- write source vectors A, B, VC into DRAM ---
 pc=emit(pc,*li(1,A))
 for i,val in enumerate(va): pc=emit(pc,*li(2,val)); pc=emit(pc,sw(2,1,i*4))
