@@ -87,7 +87,25 @@ extension. The core has no interrupt inputs; the interrupt tests check that noth
 | `rv32mi/breakpoint` | Tests trigger registers, which this core does not have |
 | `rv32mi/pmpaddr` | Tests physical memory protection, which this core does not have |
 
-## 6. Reproducing the results
+## 6. Benchmarks and FPGA implementation
+
+Digilent Arty A7-100T, 40 MHz, code and data in block RAM. Each run is timed by the cycle counter of the SoC and by the PC
+that receives the report. Both programs are scalar.
+
+| | CoreMark | Dhrystone 2.1 |
+| :--- | :---: | :---: |
+| Score | **1.842 CoreMark/MHz** | **0.752 DMIPS/MHz** |
+| Iterations | 2,000 | 500,000 |
+| Cycles | 1,085,547,423 | 378,000,039 |
+| Time from the cycle counter | 27.14 s | 9.45 s |
+| Time measured by the PC | 27.14 s | 9.46 s |
+| Result check | Checksums correct | Correct |
+
+AMD Vivado 2023.2, benchmark SoC after place and route: setup slack +0.707 ns, hold slack +0.131 ns. The core alone uses
+10,463 LUTs (44 of them as memory), 4,943 registers and 48 DSP blocks. Logs and reports:
+[fpga/arty_bench/results/](fpga/arty_bench/results/).
+
+## 7. Reproducing the results
 
 `./run_tests.sh` runs section 2; it needs Verilator, Icarus Verilog and a RISC-V GCC with `zve32x`. Architecture tests and the
-comparison with Spike: [verif/README.md](verif/README.md).
+comparison with Spike: [verif/README.md](verif/README.md). Benchmarks: [fpga/arty_bench/](fpga/arty_bench/).

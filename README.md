@@ -43,6 +43,33 @@ A compact **RV32IMAC** core with a vector unit, for linear algebra, signal proce
 
 ---
 
+## Performance
+
+Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining. Both are scalar programs and do not use the vector unit.
+
+| Benchmark | 40 MHz |
+| :--- | :---: |
+| CoreMark, `rv32im` | **1.842 CoreMark/MHz**, 73.7 CoreMark |
+| Dhrystone 2.1 | **0.752 DMIPS/MHz**, 30.1 DMIPS |
+
+Board logs and the steps to reproduce the scores: [fpga/arty_bench/](fpga/arty_bench/).
+
+---
+
+## FPGA Implementation
+
+Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
+
+| | |
+| :--- | :---: |
+| Clock (timing met) | 40 MHz |
+| LUTs | 10,463 |
+| Registers | 4,943 |
+| DSP blocks | 48 |
+| Block RAM | 0 |
+
+---
+
 ## Verification
 
 | Method | Result |
@@ -147,6 +174,7 @@ MIST-EP1/
 ├── tests/                      regression test baseline (expected.txt)
 ├── programs/                   directed scalar & vector test generators
 ├── verif/                      architecture tests and comparison with Spike: set-up and results
+├── fpga/arty_bench/            benchmark SoC for the Arty A7-100T, board logs and reports
 └── sw/                         binary-to-hex utility
 ```
 
