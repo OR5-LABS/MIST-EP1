@@ -56,15 +56,38 @@ vector settings that neither supports.
 | | |
 | :--- | ---: |
 | Instructions, half of them with wait states on both memory ports | 8,000,000 |
-| Traps | 316,512 |
-| Interrupts | 528,662 |
-| `vsetvli`, `vsetivli`, `vsetvl` | 83,295 |
-| Other vector instructions | 321,468 |
-| of these masked / with `vl` = 0 / trapped | 50,284 / 25,611 / 153,994 |
-| Interrupts taken while vector arithmetic finishes in the background | 3,157 |
+| Traps | 316,138 |
+| Interrupts | 526,562 |
+| `vsetvli`, `vsetivli`, `vsetvl` | 79,456 |
+| Other vector instructions | 318,666 |
+| of these masked / with `vl` = 0 / trapped | 49,723 / 23,308 / 156,849 |
+| Interrupts taken while vector arithmetic finishes in the background | 3,041 |
 | Differences | 0 |
 
-@@PLANT@@
+The programs reset `mstatus.VS` to Initial from time to time, so that a missing Dirty state is seen.
+
+Sixteen bugs were planted, one at a time, in copies of the RTL. All were found:
+
+| Planted bug | Spike | `run_vector.sh` |
+| :--- | :---: | :---: |
+| Operands of a subtraction swapped | yes | yes |
+| Unsigned minimum compares signed values | yes | yes |
+| High half of an unsigned product computed from a signed value | yes | yes |
+| Multiply-subtract adds | yes | yes |
+| Scalar operand missing for the second register of a group | yes | yes |
+| Odd first source register accepted at `LMUL` = 2 | yes | yes |
+| Odd second source register accepted at `LMUL` = 2 | yes | yes |
+| Second register of a group uses the mask of the first | yes | yes |
+| Masked loads and stores access all elements | yes | yes |
+| `LMUL` = 2 load writes both halves to the first register | yes | yes |
+| An instruction that traps still writes its result | yes | yes |
+| `mstatus.VS` never becomes Dirty | yes | yes |
+| Vector instructions run with `mstatus.VS` = 0 | yes | yes |
+| Wrong `mtval` for a misaligned vector access | no | yes |
+| An interrupt cancels arithmetic in the background | yes | not run |
+| A store does not wait for a busy memory | with wait states | no |
+
+The checks for the mask of the second register, `mtval` and the Dirty state were added after this round had shown that they were missing.
 
 ## 4. RISC-V architecture tests
 
