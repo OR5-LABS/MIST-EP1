@@ -45,7 +45,7 @@ A compact **RV32IMAC** core with a vector unit, for linear algebra, signal proce
 
 ## Performance
 
-Measured before the vector instructions `vadd.vx`, `vsub`, `vminu.vv`, `vmul.vx`, `vmulhu.vx` and `vnmsac.vx` were added, on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining. Both are scalar programs and do not use the vector unit.
+Measured before the vector instructions `vadd.vx`, `vsub`, `vminu.vv`, `vmul.vx`, `vmulhu`, `vnmsac.vx`, `vlse32.v` and `vsse32.v` were added, on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining. Both are scalar programs and do not use the vector unit.
 
 | Benchmark | 40 MHz |
 | :--- | :---: |

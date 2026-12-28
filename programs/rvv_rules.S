@@ -349,8 +349,10 @@ _start:
     CHECK 14, a0, 17
     TRAPS 14, 2, "vlse32.v v7, (s1), a1"
     TRAPS 14, 2, "vmulhu.vv v6, v1, v4"
-    addi a2, s1, 2
+#ifndef REFERENCE
+    addi a2, s1, 2                          // the reference simulator may support misaligned elements
     TRAPS 14, 4, "vlse32.v v6, (a2), a1"
+#endif
     // 12: with mstatus.VS = 0 RVV instructions trap
     li   t0, 0x600
     csrc mstatus, t0
