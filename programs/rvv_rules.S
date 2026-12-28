@@ -353,6 +353,25 @@ _start:
     addi a2, s1, 2                          // the reference simulator may support misaligned elements
     TRAPS 14, 4, "vlse32.v v6, (a2), a1"
 #endif
+#ifndef REFERENCE
+    // 15: arithmetic finishes in the background; an instruction directly after one with LMUL 2 must see its last write:
+    // the mask of vmseq.vv, and the second register of the group
+    INIT
+    vsetivli x0, 8, e32, m2, ta, ma
+    .insn r 0x0B, 3, 0, x0, x0, x0          // VXOR: v0 = 0
+    nop
+    nop
+    nop
+    vmseq.vv v0, v4, v4                     // all eight elements equal
+    vadd.vv v6, v4, v4, v0.t
+    VS4 15, 6, 22, 24, 26, 28
+    VS4 15, 7, 30, 32, 34, 36
+    vadd.vv v6, v4, v4
+    vsub.vv v6, v6, v4                      // = v4, v5
+    .insn r 0x0B, 0, 0, x10, x7, x7         // VADD: v10 = v7 + v7
+    VS4 15, 10, 30, 32, 34, 36
+    VS4 15, 7, 15, 16, 17, 18
+#endif
     // 12: with mstatus.VS = 0 RVV instructions trap
     li   t0, 0x600
     csrc mstatus, t0
