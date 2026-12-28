@@ -4,14 +4,16 @@
 module tb_mist_ep1_valu;
   logic [2:0] vop; logic [1:0] bank; logic [127:0] a, b, y; logic [31:0] s;
   int bad = 0;
-  // the vector unit alone: operands are put into v1 and v2, the result is read from v3
-  logic clk = 0, rst = 1, active = 0, done, trap, rd_we; logic [31:0] rd_val; always #5 clk = ~clk;
-  mist_ep1_vec dut (.clk, .rst, .active, .instr({5'd0, bank, 5'd2, 5'd1, vop, 5'd3, 7'b0001011}), .rs1_val(32'd0), .rs2_val(32'd0), .vs_off(1'b0),
-    .done, .trap, .cause(), .rd_we, .rd_val, .dirty(), .addr(), .re(), .we(), .wdata(), .rdata(32'd0), .stall(1'b0));
+  // the vector unit alone: VLOAD puts the operands into v1 and v2, the result is read from v3
+  logic clk = 0, rst = 1, active = 0, done, trap, rd_we; logic [31:0] rd_val, addr, rdata = 0; logic re; logic [4:0] vd = 3; logic [255:0] mem; always #5 clk = ~clk;
+  mist_ep1_vec dut (.clk, .rst, .active, .instr({5'd0, bank, 5'd2, 5'd1, vop, vd, 7'b0001011}), .rs1_val(vd == 2 ? 32'd16 : 32'd0), .rs2_val(32'd0), .vs_off(1'b0),
+    .done, .trap, .cause(), .rd_we, .rd_val, .dirty(), .addr, .re, .we(), .wdata(), .rdata, .stall(1'b0));
+  always_ff @(posedge clk) if (re) rdata <= mem[32*addr[4:2] +: 32];
+  task automatic load();
+    mem = {b, a}; bank = 0; vop = 4; vd = 1; run(); vd = 2; run(); vd = 3;
+  endtask
   task automatic run();
     @(negedge clk);
-    dut.u_vrf.g_e[0].v[1] = a[31:0]; dut.u_vrf.g_e[1].v[1] = a[63:32]; dut.u_vrf.g_e[2].v[1] = a[95:64]; dut.u_vrf.g_e[3].v[1] = a[127:96];
-    dut.u_vrf.g_e[0].v[2] = b[31:0]; dut.u_vrf.g_e[1].v[2] = b[63:32]; dut.u_vrf.g_e[2].v[2] = b[95:64]; dut.u_vrf.g_e[3].v[2] = b[127:96];
     active = 1; #1; while (!done) begin @(negedge clk); #1; end
     s = rd_val; if (trap || rd_we != (vop >= 6)) bad++; @(negedge clk); active = 0; repeat (3) @(negedge clk);
     y = {dut.u_vrf.g_e[3].v[3], dut.u_vrf.g_e[2].v[3], dut.u_vrf.g_e[1].v[3], dut.u_vrf.g_e[0].v[3]};
@@ -34,6 +36,7 @@ module tb_mist_ep1_valu;
     repeat (3) @(negedge clk); rst = 0;
     for (int t = 0; t < 20000; t++) begin
       for (int i = 0; i < 4; i++) begin a[32*i +: 32] = pick(); b[32*i +: 32] = pick(); end
+      load();
       for (int k = 0; k < 12; k++) begin bank = 2'(k / 4); vop = 3'(k % 4); run(); for (int i = 0; i < 4; i++) begin n++; if (y[32*i +: 32] !== ref_lane(k, a[32*i +: 32], b[32*i +: 32])) begin bad++; if (bad < 5) $display("bank %0d funct3 %0d lane %0d wrong", bank, vop, i); end end end
       d = 0; for (int i = 0; i < 4; i++) d += longint'($signed(a[32*i +: 32])) * longint'($signed(b[32*i +: 32])); bank = 0; vop = 6; run(); n++; if (s !== d[31:0]) bad++;
       d = 0; for (int i = 0; i < 4; i++) d += longint'(a[32*i +: 32]); bank = 1; vop = 6; run(); n++; if (s !== d[31:0]) bad++;
