@@ -1,0 +1,20 @@
+Iteration 1
+
+HERV 32-bit NTT on MIST-EP1, q = 1073479681, 40 MHz
+     n  code    direction  cycles   instr.  direction  cycles   instr.
+    64  scalar  forward      8975     3682  inverse      8572     3384  wrong 0
+    64  vector  forward      5805     2306  inverse      5182     2007  wrong 0
+   128  scalar  forward     20385     8326  inverse     19890     7837  wrong 0
+   128  vector  forward     12067     4680  inverse     10916     4132  wrong 0
+   256  scalar  forward     44314    18039  inverse     42598    16700  wrong 0
+   256  vector  forward     24290     9372  inverse     22046     8304  wrong 0
+   512  scalar  forward     98824    40153  inverse     96512    37843  wrong 0
+   512  vector  forward     50812    19220  inverse     46284    17067  wrong 0
+  1024  scalar  forward    212489    86190  inverse    205172    80226  wrong 0
+  1024  vector  forward    102767    38754  inverse     93944    34564  wrong 0
+  2048  scalar  forward    466351   188972  inverse    455642   178239  wrong 0
+  2048  vector  forward    215035    79699  inverse    197024    71140  wrong 0
+  4096  scalar  forward    992600   401749  inverse    958734   374062  wrong 0
+  4096  vector  forward    435086   160881  inverse    399952   144207  wrong 0
+Correct operation validated
+NTT done

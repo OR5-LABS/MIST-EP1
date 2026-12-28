@@ -1,0 +1,41 @@
+Implementation of the NTT benchmark SoC (128 KB data memory), Arty A7-100T (xc7a100tcsg324-1), Vivado 2023.2, RTL 0d432f7
+RESULT clk=40MHz WNS=0.526 WHS=0.083
+
+Slowest paths
+Slack (MET) :             0.526ns  (required time - arrival time)
+  Source:                 u_soc/u_core/instr_reg[1]/C
+  Destination:            u_soc/u_core/u_rf/regs_reg_r1_0_31_18_23/RAMC_D1/I
+  Data Path Delay:        24.004ns  (logic 9.747ns (40.606%)  route 14.257ns (59.394%))
+Slack (MET) :             0.610ns  (required time - arrival time)
+  Source:                 u_soc/u_core/instr_reg[1]/C
+  Destination:            u_soc/u_core/u_rf/regs_reg_r2_0_31_18_23/RAMC_D1/I
+  Data Path Delay:        23.919ns  (logic 9.747ns (40.750%)  route 14.172ns (59.250%))
+Slack (MET) :             0.656ns  (required time - arrival time)
+  Source:                 u_soc/u_core/instr_reg[1]/C
+  Destination:            u_soc/u_core/u_rf/regs_reg_r1_0_31_30_31__0/DP/I
+  Data Path Delay:        23.961ns  (logic 10.129ns (42.272%)  route 13.832ns (57.728%))
+Slack (MET) :             0.805ns  (required time - arrival time)
+  Source:                 u_soc/u_core/instr_reg[1]/C
+  Destination:            u_soc/u_core/u_vrf/v_reg[11][56]/D
+  Data Path Delay:        23.895ns  (logic 9.890ns (41.389%)  route 14.005ns (58.611%))
+
+Utilization by hierarchy
+| Design       : arty_top
++----------------+------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|    Instance    |         Module         | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++----------------+------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| arty_top       |                  (top) |      11389 |      11345 |      44 |    0 | 5042 |     48 |      0 |         52 |
+|   (arty_top)   |                  (top) |          1 |          1 |       0 |    0 |    4 |      0 |      0 |          0 |
+|   u_soc        |               arty_soc |      11388 |      11344 |      44 |    0 | 5038 |     48 |      0 |         52 |
+|     (u_soc)    |               arty_soc |         39 |         39 |       0 |    0 |   94 |     48 |      0 |          0 |
+|     u_core     |          mist_ep1_core |      11351 |      11307 |      44 |    0 | 4944 |      0 |      0 |         52 |
+|       (u_core) |          mist_ep1_core |        150 |        150 |       0 |    0 |  336 |      0 |      0 |         16 |
+|       u_alu    |     three_sipp_esr_alu |        236 |        236 |       0 |    0 |    0 |      0 |      0 |          0 |
+|       u_br     |  three_sipp_esr_branch |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
+|       u_csr    |     three_sipp_esr_csr |        435 |        435 |       0 |    0 |  290 |      0 |      0 |          0 |
+|       u_md     |  three_sipp_esr_muldiv |        445 |        445 |       0 |    0 |  222 |      0 |      0 |         12 |
+|       u_rf     | three_sipp_esr_regfile |       2152 |       2108 |      44 |    0 |    0 |      0 |      0 |          0 |
+|       u_rvc    |     three_sipp_esr_rvc |        117 |        117 |       0 |    0 |    0 |      0 |      0 |          0 |
+|       u_valu   |          mist_ep1_valu |        237 |        237 |       0 |    0 |    0 |      0 |      0 |         24 |
+|       u_vrf    |      mist_ep1_vregfile |       7623 |       7623 |       0 |    0 | 4096 |      0 |      0 |          0 |
++----------------+------------------------+------------+------------+---------+------+------+--------+--------+------------+
