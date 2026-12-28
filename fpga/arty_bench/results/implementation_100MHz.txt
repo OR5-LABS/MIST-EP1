@@ -1,0 +1,14 @@
+MIST-EP1 on the Digilent Arty A7-100T (xc7a100tcsg324-1), Vivado 2023.2, RTL commit dfe4559
+Clock 100 MHz: WNS +0.448 ns, WHS +0.086 ns after routing. Whole design with memories, UART and clock generator:
+LUT 5239, FF 2477, block RAM tiles 24, DSP 20
+
+|      Instance     |       Module      | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
+| arty_top          |             (top) |       5239 |       4931 |     308 |    0 | 2477 |     24 |      0 |         20 |
+|   u_soc           |          arty_soc |       5238 |       4930 |     308 |    0 | 2473 |     24 |      0 |         20 |
+|     u_core        |     mist_ep1_core |       5183 |       4875 |     308 |    0 | 2336 |      0 |      0 |         20 |
+|       u_core      |      mist_es_core |       2145 |       2101 |      44 |    0 |  814 |      0 |      0 |          4 |
+|         g_rf.u_rf |   mist_es_regfile |         72 |         28 |      44 |    0 |    0 |      0 |      0 |          0 |
+|         u_csr     |       mist_es_csr |        576 |        576 |       0 |    0 |  332 |      0 |      0 |          0 |
+|         u_md      |    mist_es_muldiv |        294 |        294 |       0 |    0 |  160 |      0 |      0 |          4 |
+|       u_vec       |      mist_ep1_vec |       3031 |       2767 |     264 |    0 | 1522 |      0 |      0 |         16 |
+|         u_vrf     | mist_ep1_vregfile |        459 |        195 |     264 |    0 |    8 |      0 |      0 |          0 |

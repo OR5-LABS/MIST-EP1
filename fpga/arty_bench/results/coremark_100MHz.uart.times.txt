@@ -1,0 +1,18 @@
+     0.000  CoreMark starts, 5000 iterations
+    27.135  2K performance run parameters for coremark.
+    27.135  CoreMark Size    : 666
+    27.135  Total ticks      : 2713867761
+    27.151  Total time (secs): 27
+    27.151  Iterations/Sec   : 185
+    27.151  Iterations       : 5000
+    27.151  Compiler version : GCC14.2.0
+    27.151  Compiler flags   : -march=rv32im_zicsr -O3 -funroll-all-loops -finline-limit=10000 --param max-inline-insns-auto=200 -mbranch-cost=1 -fno-code-hoisting -fno-if-conversion2
+    27.167  Memory location  : STACK
+    27.167  seedcrc          : 0xe9f5
+    27.167  [0]crclist       : 0xe714
+    27.167  [0]crcmatrix     : 0x1fd7
+    27.184  [0]crcstate      : 0x8e3a
+    27.184  [0]crcfinal      : 0xbd59
+    27.184  Correct operation validated. See README.md for run and reporting rules.
+    27.184  Core clock (Hz)  : 100000000
+    27.184  CoreMark/MHz     : 1.842
