@@ -27,7 +27,7 @@ dhrystone)
 ntt)
   D=$A/sw; H=${HERV:?set HERV to the HERV repository}; ARCH=${ARCH}_zve32x
   $GCC -march=$ARCH -mabi=ilp32 -O2 -fno-tree-vectorize -ffreestanding -nostartfiles -nostdlib -DHERV_HAS_RVV=1 -DCLK_MHZ=$MHZ \
-    -I$H/include -T $D/ntt/link.ld $D/dhrystone/start.S $D/ntt/ntt_bench.c $H/src/kernel_rv64/ntt32_rvv.s -lc -lgcc -o $O/a.elf;;
+    -I$H/include -T $D/ntt/link.ld $D/dhrystone/start.S $D/ntt/ntt_bench.c $H/src/kernel_rv64/ntt32_rvv.s $H/src/kernel_rv64/eltwise32_rvv.s -lc -lgcc -o $O/a.elf;;
 *) echo "unknown benchmark $B"; exit 1;;
 esac
 ${GCC%gcc}objcopy -O binary -j .text -j .data $O/a.elf $O/a.bin
