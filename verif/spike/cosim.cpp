@@ -62,6 +62,7 @@ int main(int ac, char **av) {
       u32 before_csr = nextirq ? 0 : lastcsr; bool pmpw = CORE_PMP && (before_csr == 0x300 || before_csr == 0x747 || (before_csr >= 0x3A0 && before_csr < 0x3C0)); const char *pmpn = before_csr == 0x300 ? "mstatus" : before_csr == 0x747 ? "mseccfg" : before_csr < 0x3B0 ? "pmpcfg" : "pmpaddr";
       if (pmpw && (pc & 2) && (raw & 3) == 3) seen[std::string("instruction over two words directly after a write to ") + pmpn]++;
       u32 cn = 0; lastcsr = 0; bool xret = raw == 0x30200073 || raw == 0x10200073; if ((raw & 0x7f) == 0x73 && (raw >> 12 & 3)) cn = raw >> 20;
+      last_insn = raw; last_trap = t.rtrap;
       if ((raw & 0x7f) == 0x2f) sc_may_fail = !sc && (raw >> 27) != 2;
       Ref::Snap before = r.snap(); bool ret = r.step(); u32 tc = r.csr(0x342), ta = r.csr(0x343); int wd = Ref::width(raw);
       if (pmpw && wd) { u32 da = !ret ? (tc == 5 || tc == 7 ? ta : 0) : !r.s()->log_mem_read.empty() ? (u32)std::get<0>(r.s()->log_mem_read[0]) : !r.s()->log_mem_write.empty() ? (u32)std::get<0>(r.s()->log_mem_write[0]) : 0;

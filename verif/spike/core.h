@@ -9,6 +9,7 @@
 #define CORE_AHEAD 8   // words stored before the instruction retires
 static const char *core_isa() { return "rv32imac_zicsr_zifencei_zicntr_zicclsm_zve32x_zvl128b"; }
 static bool sc_may_fail = false;
+static u32 last_insn = 0; static bool last_trap = false;   // the instruction before the one that is compared
 static void core_features(Feat &F) {
   F.rvv = true; F.zb = F.zicond = F.zcb = false; F.u = SECURE; F.pmp = CORE_PMP; 
   F.rcsr = {0x300, 0x301, 0x304, 0x305, 0x310, 0x340, 0x341, 0x342, 0x343, 0x344, 0xB00, 0xB02, 0xB80, 0xB82, 0xC00, 0xC02, 0xC80, 0xC82, 0xF11, 0xF12, 0xF13, 0xF14, 0xF15, 0x7B0, 0x7B1, 0x015, 0x5C0, 0x180, 0x100, 0x105, 0x141, 0x001, 0xC20, 0xFFF};
@@ -20,6 +21,11 @@ static void core_features(Feat &F) {
 static const char *accept(int csr, u32 d, u32 s, u32 written, Ref &r) {
   if (csr == 0x305 && written == 0x305 && (s & 3) == 1 && d == (s & ~3u)) return "mtvec.MODE is WARL: this core has direct mode only";
   if (csr == 0x300 && !((d ^ s) & ~0x80000600u) && (d & 0x600) == 0x600 && (s & 0x600)) return "mstatus.VS: Dirty may be set more often than necessary";
+  // Spike sets Dirty for every vector instruction. Needed only if vector state changes: not for stores and vmv.x.s, not after a trap
+  u32 op = last_insn & 0x7f; bool vst = op == 0x27, vmvxs = (last_insn & 0xFE0FF07F) == 0x42002057;
+  if (csr == 0x300 && !((d ^ s) & ~0x80000600u) && (d & 0x600) == 0x200 && (s & 0x600) == 0x600) {
+    if (vst || vmvxs) return "mstatus.VS: Spike sets Dirty for a store or vmv.x.s, the core does not";
+    if (last_trap && (op == 0x57 || op == 0x07)) return "mstatus.VS: Spike sets Dirty for a vector instruction that traps, the core does not"; }
   u32 q = r.word(r.csr(0x341));                 // the instruction that trapped
   if (csr == 0x342 && (q & 0x7f) == 0x2f && ((d == 6 && s == 7) || (d == 4 && s == 5)) && (r.csr(0x343) & 3)) return "misaligned LR/SC/AMO: misaligned exception instead of access fault (A extension allows both)";
   if (csr == 0x343 && s && r.csr(0x342) == 2 && d == 0) return "mtval = 0 for an illegal instruction (allowed)";
