@@ -7,7 +7,7 @@
 #include "core.h"
 int main(int c, char **v) {
   static Ref r(core_isa(), CORE_PRIV, CORE_PMP); memset(r.mem, 0, MEMB); FILE *f = fopen(v[1], "rb"); if (!f || !fread(r.mem, 1, MEMB, f)) return 2; int irq = c > 2 ? atoi(v[2]) : 1;
-  VerilatedContext cx; Vdut t{&cx}; auto &m = t.rootp->dut__DOT__mem; for (u32 a = 0; a < MEMB; a += 4) m[a / 4] = r.word(a);
+  VerilatedContext cx; Vdut t{&cx}; auto &m = t.rootp->dut__DOT__memc; for (u32 a = 0; a < MEMB; a += 4) m[a / 4] = r.word(a);
   t.rst = 1; t.irq = 0; long n = 0; for (; n < 3000000 && !m[0x3000C / 4]; n++) { t.clk = 0; t.eval(); t.clk = 1; t.eval(); if (n == 4) { t.rst = 0; t.irq = irq; } }
   r.s()->mip->backdoor_write_with_mask(0x888, (irq & 1) << 7 | (irq >> 1 & 1) << 3 | (irq >> 2 & 1) << 11); long k = 0; for (; k < 3000000 && !r.word(0x3000C); k++) r.step();
   if (getenv("CSRMAP")) { for (int a = 0; a < 4096; a++) { int d = m[(0x38000 + a) / 4] >> (8 * (a & 3)) & 255, x = r.mem[0x38000 + a]; if (d != x) printf("%03x core %s, Spike %s\n", a, d ? "illegal" : "exists", x ? "illegal" : "exists"); } return 0; }

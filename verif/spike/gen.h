@@ -24,7 +24,9 @@ struct Gen {
   void li(u32 r, u32 v) { w(((v + 0x800) & ~0xfffu) | r << 7 | 0x37); w(I((s32)(v << 20) >> 20, r, 0, r, 0x13)); }
   void c16(u32 v) { h(v); h(1); }                       // a compressed instruction that may trap: the handler skips 4 bytes
   // the vector instructions of MIST-EP1, with legal and illegal register groups; x8 is aligned
-  void vector() { static const u32 VT[] = {0xd0, 0xd1, 0xd0, 0xd1, 0x10, 0x51, 0x90, 0xd1, 0xd8, 0xd7, 0xd4, 0x1d0}; u32 vm = R(3) ? 1u << 25 : 0;
+  void vector() { static const u32 VT[] = {0xd0, 0xd1, 0xd0, 0xd1, 0x10, 0x51, 0x90, 0xd1, 0xd8, 0xd7, 0xd4, 0x1d0};
+    if (R(16) == 0) { li(5, 0x400); w(Cs(0x300, 3, 5, R(2) ? 0 : 6)); }   // mstatus.VS: Dirty to Initial, so that the next change must set it again
+    u32 vm = R(3) ? 1u << 25 : 0;
     // funct6, funct3: vadd vmul vmacc vmseq vsub vminu vmulhu (.vv), vadd vsub vmul vmulhu vnmsac (.vx)
     static const u32 VO[][2] = {{0, 0}, {0x25, 2}, {0x2d, 2}, {0x18, 0}, {2, 0}, {4, 0}, {0x24, 2}, {0, 4}, {2, 4}, {0x25, 6}, {0x24, 6}, {0x2f, 6}}; auto V = [&] { u32 v = R(32); return R(16) ? v & ~1u : v; }; auto T = [&] { return R(10) ? VT[R(8)] : VT[8 + R(4)]; };
     switch (R(16)) {
