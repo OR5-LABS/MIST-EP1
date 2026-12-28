@@ -123,8 +123,9 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 | :--- | :--- |
 | `vsetvli`, `vsetivli`, `vsetvl` | Any other element width or `LMUL` sets `vill`, and `vl` = 0 |
 | `vle32.v`, `vse32.v` | Unit-stride, may be masked; the address must be a multiple of 4 |
+| `vlse32.v`, `vsse32.v` | Strided, may be masked; address and stride must be multiples of 4, another stride is an illegal instruction |
 | `vadd.vv`, `vadd.vx`, `vsub.vv`, `vsub.vx`, `vminu.vv`, `vmseq.vv` | May be masked |
-| `vmul.vv`, `vmul.vx`, `vmulhu.vx`, `vmacc.vv`, `vnmsac.vx` | May be masked. One multiplier per lane serves all of them |
+| `vmul.vv`, `vmul.vx`, `vmulhu.vv`, `vmulhu.vx`, `vmacc.vv`, `vnmsac.vx` | May be masked. One multiplier per lane serves all of them |
 | `vmerge.vvm`, `vmerge.vxm`, `vmv.v.v`, `vmv.v.x`, `vmv.x.s` | |
 | CSRs `vl`, `vtype`, `vlenb`, `vstart`, `vcsr`, `vxrm`, `vxsat` | `vstart` is always 0; the last three are storage only, for system software |
 

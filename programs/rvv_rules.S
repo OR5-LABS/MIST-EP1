@@ -233,13 +233,17 @@ _start:
     TRAPS 8, 2, "vrsub.vx v6, v1, a0"
     TRAPS 8, 2, "vminu.vx v6, v1, a0"
     TRAPS 8, 2, "vmin.vv v6, v1, v2"
-    TRAPS 8, 2, "vmulhu.vv v6, v1, v2"
+    TRAPS 8, 2, "vmulh.vv v6, v1, v2"
     TRAPS 8, 2, "vmulh.vx v6, v1, a0"
     TRAPS 8, 2, "vmacc.vx v6, a0, v1"
     TRAPS 8, 2, "vnmsub.vx v6, a0, v1"
     TRAPS 8, 2, "vnmsac.vv v6, v1, v2"
     TRAPS 8, 2, "vle8.v v6, (s1)"
-    TRAPS 8, 2, "vlse32.v v6, (s1), x0"
+    li   a1, 6                    // a stride that is not a multiple of 4
+    TRAPS 8, 2, "vlse32.v v6, (s1), a1"
+    TRAPS 8, 2, "vsse32.v v6, (s1), a1"
+    TRAPS 8, 2, "vlseg2e32.v v6, (s1)"
+    TRAPS 8, 2, "vlse16.v v6, (s1), x0"
     TRAPS 8, 2, "vluxei32.v v6, (s1), v1"
     TRAPS 8, 2, "vle32ff.v v6, (s1)"
     TRAPS 8, 2, "vredsum.vs v6, v1, v2"
@@ -302,6 +306,51 @@ _start:
     TRAPS 13, 2, "vmulhu.vx v6, v1, a0"
     TRAPS 13, 2, "vsub.vv v6, v4, v1"
     vsub.vx v6, v4, a1                      // an odd scalar register number is no register group
+    // 14: strided loads and stores: forward, backward, zero stride, masked, LMUL = 2; high half of a product
+    vsetivli x0, 3, e32, m1, tu, mu
+    INIT
+    li   a1, 8
+    vlse32.v v6, (s1), a1
+    VS4  14, 6, 1, 3, 5, OLD
+    li   a1, -4
+    addi a2, s1, 12
+    vlse32.v v6, (a2), a1
+    VS4  14, 6, 4, 3, 2, OLD
+    vlse32.v v7, (a2), x0
+    VS4  14, 7, 4, 4, 4, OLD
+    li   a0, 0x80000001
+    vmv.v.x v3, a0
+    vmulhu.vv v6, v3, v2
+    VS4  14, 6, 2, 3, 3, OLD
+    vsetivli x0, 7, e32, m2, tu, mu
+    INIT
+    li   a1, 8
+    vlse32.v v6, (s1), a1, v0.t
+    VS4  14, 6, 1, OLD, 5, OLD
+    VS4  14, 7, 11, OLD, 15, OLD
+    addi a2, s1, 0x140
+    VL4  8, M + 64
+    VL4  9, M + 64
+    vse32.v v8, (a2)
+    li   a1, 4
+    vsse32.v v4, (a2), a1, v0.t
+    li   a1, 12
+    addi a3, s1, 0x180
+    vsse32.v v4, (a3), a1
+    lw   a0, 0(a2)
+    CHECK 14, a0, 11
+    lw   a0, 4(a2)
+    CHECK 14, a0, OLD
+    lw   a0, 24(a2)
+    CHECK 14, a0, 17
+    lw   a0, 12(a3)
+    CHECK 14, a0, 12
+    lw   a0, 72(a3)
+    CHECK 14, a0, 17
+    TRAPS 14, 2, "vlse32.v v7, (s1), a1"
+    TRAPS 14, 2, "vmulhu.vv v6, v1, v4"
+    addi a2, s1, 2
+    TRAPS 14, 4, "vlse32.v v6, (a2), a1"
     // 12: with mstatus.VS = 0 RVV instructions trap
     li   t0, 0x600
     csrc mstatus, t0

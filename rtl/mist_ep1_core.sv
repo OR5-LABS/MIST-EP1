@@ -177,8 +177,9 @@ module mist_ep1_core
   // even number, processed in two beats: see `lg` / S_VARITH2).
   //   vsetvli / vsetivli / vsetvl   any other vtype sets vill and vl = 0
   //   vle32.v / vse32.v    unit-stride, maskable
+  //   vlse32.v / vsse32.v  strided, maskable; the stride must be a multiple of 4
   //   vadd.vv / vadd.vx / vsub.vv / vsub.vx / vminu.vv    maskable
-  //   vmul.vv / vmul.vx / vmulhu.vx / vmacc.vv / vnmsac.vx    maskable
+  //   vmul.vv / vmul.vx / vmulhu.vv / vmulhu.vx / vmacc.vv / vnmsac.vx    maskable
   //   vmseq.vv             one bit per element, maskable
   //   vmerge.vvm / vmerge.vxm / vmv.v.v / vmv.v.x / vmv.x.s
   // Tail and masked-off elements are undisturbed, whatever vta and vma say.
@@ -207,6 +208,7 @@ module mist_ep1_core
 
   wire rvv_vadd  = is_opivv && (rvv_funct6 == 6'b000000);
   wire rvv_vmul  = is_opmvv && (rvv_funct6 == 6'b100101);
+  wire rvv_vmulhu = is_opmvv && (rvv_funct6 == 6'b100100);    // high half, unsigned
   wire rvv_vmacc = is_opmvv && (rvv_funct6 == 6'b101101);
   wire rvv_vsub  = is_opivv && (rvv_funct6 == 6'b000010);     // vs2 - vs1
   wire rvv_vminu = is_opivv && (rvv_funct6 == 6'b000100);
@@ -230,11 +232,12 @@ module mist_ep1_core
   // arith ops that write a vreg through the lane datapath (subject to masking):
   wire rvv_arith   = rvv_vadd | rvv_vmul | rvv_vmacc | rvv_vmvvx
                      | rvv_vmseq | rvv_vmerge | rvv_vmergex | rvv_vmvvv
-                     | rvv_vsub | rvv_vminu | rvv_opx;
-  // nf = 0, mew = 0, mop = unit-stride, lumop = 0: no segment, strided, indexed, whole-register or fault-only-first
+                     | rvv_vsub | rvv_vminu | rvv_vmulhu | rvv_opx;
+  // nf = 0, mew = 0, mop = unit-stride with lumop = 0, or strided: no segment, indexed, whole-register or fault-only-first
   wire rvv_unit    = (funct3 == 3'b110) && (instr[31:26] == 6'd0) && (rs2 == 5'd0);
-  wire rvv_vle     = (opcode == OP_VLOAD)  && rvv_unit;            // vle32.v
-  wire rvv_vse     = (opcode == OP_VSTORE) && rvv_unit;            // vse32.v
+  wire rvv_strided = (funct3 == 3'b110) && (instr[31:26] == 6'b000010);   // x[rs2] = distance of the elements in bytes
+  wire rvv_vle     = (opcode == OP_VLOAD)  && (rvv_unit || rvv_strided);   // vle32.v, vlse32.v
+  wire rvv_vse     = (opcode == OP_VSTORE) && (rvv_unit || rvv_strided);   // vse32.v, vsse32.v
   wire is_rvv      = is_opv | rvv_vle | rvv_vse;
 
   // ---- vtype / vl CSR state ------------------------------------------------
@@ -259,15 +262,16 @@ module mist_ep1_core
   // register groups: with LMUL = 2 the numbers are even; a masked instruction does not
   // write v0, except a mask; the mask that vmseq.vv writes may overlap a source group
   // in its first register only
-  wire rvv_uses1  = rvv_vadd | rvv_vsub | rvv_vminu | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmvvv;
-  wire rvv_uses2  = rvv_vadd | rvv_vsub | rvv_vminu | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmergex | rvv_opx;
+  wire rvv_uses1  = rvv_vadd | rvv_vsub | rvv_vminu | rvv_vmul | rvv_vmulhu | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmvvv;
+  wire rvv_uses2  = rvv_vadd | rvv_vsub | rvv_vminu | rvv_vmul | rvv_vmulhu | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmergex | rvv_opx;
   wire rvv_badreg = (lmul2_r && ((rvv_uses1 && rs1[0]) || (rvv_uses2 && rs2[0]) || ((rvv_arith || rvv_vle || rvv_vse) && !rvv_vmseq && rd[0]) ||
                                  (rvv_vmseq && (rd == rs1 + 5'd1 || rd == rs2 + 5'd1)))) ||
                     (!rvv_vm && (rvv_arith || rvv_vle) && !rvv_vmseq && rd == 5'd0);
+  wire rvv_badstride = (rvv_vle || rvv_vse) && rvv_strided && rdata2[1:0] != 2'b00;   // elements would be misaligned
   wire vs_off;                                         // mstatus.VS = 0
   wire vec_illegal = (is_vec && !vec_exists) ||
                      ((is_opv || opcode == OP_VLOAD || opcode == OP_VSTORE) &&
-                      (vs_off || !(rvv_vsetivli || rvv_vsetvli || rvv_vsetvl || ((rvv_arith || rvv_vmvxs || rvv_vle || rvv_vse) && !vill && !rvv_badreg))));
+                      (vs_off || !(rvv_vsetivli || rvv_vsetvli || rvv_vsetvl || ((rvv_arith || rvv_vmvxs || rvv_vle || rvv_vse) && !vill && !rvv_badreg && !rvv_badstride))));
 
   // ---- debug-mode state (RISC-V external debug) ----------------------------
   // Only meaningful under RISCV_DEBUG; when that macro is undefined these signals
@@ -394,7 +398,7 @@ module mist_ep1_core
       4'd7: rvv_lane = mbit ? scl : b;  // vmerge.vxm: v0-bit ? x[rs1] : vs2
       4'd8: rvv_lane = b - a;           // vsub
       4'd9: rvv_lane = (b < a) ? b : a; // vminu.vv
-      4'd10: rvv_lane = p[63:32];       // vmulhu.vx
+      4'd10: rvv_lane = p[63:32];       // vmulhu
       4'd11: rvv_lane = c - p[31:0];    // vnmsac.vx (vd -= x[rs1]*vs2)
       default: rvv_lane = mbit ? a : b; // vmerge.vvm: v0-bit ? vs1 : vs2
     endcase
@@ -403,7 +407,7 @@ module mist_ep1_core
                        rvv_vmvvx  ? 4'd3 : rvv_vmseq  ? 4'd4 :
                        rvv_vmvvv  ? 4'd6 : rvv_vmergex ? 4'd7 :
                        rvv_vmerge ? 4'd5 : (rvv_vsub | rvv_vsubx) ? 4'd8 :
-                       rvv_vminu  ? 4'd9 : rvv_vmulhux ? 4'd10 :
+                       rvv_vminu  ? 4'd9 : (rvv_vmulhu | rvv_vmulhux) ? 4'd10 :
                        rvv_vnmsacx ? 4'd11 : 4'd0;
   wire [31:0] oa_0 = rvv_opx ? rdata1 : s1_0, oa_1 = rvv_opx ? rdata1 : s1_1,
               oa_2 = rvv_opx ? rdata1 : s1_2, oa_3 = rvv_opx ? rdata1 : s1_3;
@@ -638,12 +642,16 @@ module mist_ep1_core
   wire vst_last = (vcnt == 3'd3);
   wire [XLEN-1:0] vaddr = rdata1 + {27'd0, vcnt[1:0], 2'b00};
 
-  // RVV unit-stride load/store iterate over vl elements (SEW=32 -> word each).
-  // Element i lives at rdata1 + i*4. vcnt is the GLOBAL element index 0..vl-1.
+  // RVV load/store iterate over vl elements (SEW=32 -> word each). Element i lives at
+  // rdata1 + i*4, or rdata1 + i*x[rs2]; rvv_eaddr steps through these addresses.
+  // vcnt is the GLOBAL element index 0..vl-1.
   // Last beat when we've processed vl-1. (vl_r==0 handled in the FSM: no beats.)
   wire [2:0]      rvv_lastcnt = (vl_r == 0) ? 3'd0 : (vl_r[2:0] - 3'd1);
   wire            rvv_mem_last = (vcnt == rvv_lastcnt);
-  wire [XLEN-1:0] rvv_eaddr = rdata1 + {26'd0, vcnt, 2'b00};
+  logic [XLEN-1:0] rvv_eaddr;
+  always_ff @(posedge clk)
+    if (state==S_EXEC) rvv_eaddr <= rdata1;
+    else               rvv_eaddr <= rvv_eaddr + (rvv_strided ? rdata2 : 32'd4);
   // lane-group (register within the pair) and within-group lane for the element.
   wire            rvv_mem_lg  = vcnt[2];         // 0 -> base reg, 1 -> base+1
   wire [1:0]      rvv_mem_ln  = vcnt[1:0];       // lane 0..3 inside that register
