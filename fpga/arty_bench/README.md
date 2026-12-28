@@ -24,13 +24,18 @@ Only `sw/coremark/port/` is ours. CoreMark is (c) EEMBC; see [LICENSE.md](sw/cor
 ## 32-bit NTT
 
 `-b ntt` runs the 32-bit negacyclic NTT of the HERV library (q = 1073479681) and compares every result with a plain
-transform computed on the board. Measured at 40 MHz, code and data in block RAM, GCC 14.2.0, RTL `e31a9f1`, in cycles:
+transform computed on the board. Measured at 100 MHz, code and data in block RAM, GCC 14.2.0, RTL `dfe4559`, HERV `27ed5d2`,
+in cycles. A product of two polynomials is two forward transforms, a multiplication and an inverse transform.
 
-| n | Forward, scalar | Forward, vector | Inverse, scalar | Inverse, vector |
-| ---: | ---: | ---: | ---: | ---: |
-| 256 | 43,660 | 8,288 | 42,623 | 8,137 |
-| 1024 | 209,166 | 38,391 | 204,892 | 38,166 |
-| 4096 | 977,008 | 177,025 (5.52x) | 956,421 | 176,539 (5.42x) |
+| n | Forward, scalar | Forward, vector | Inverse, scalar | Inverse, vector | Product, scalar | Product, vector |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 256 | 43,433 | 10,868 (4.00x) | 42,266 | 10,716 (3.94x) | 142,097 | 35,768 (3.97x) |
+| 1024 | 207,654 | 50,778 (4.09x) | 200,824 | 50,500 (3.98x) | 667,501 | 165,164 (4.04x) |
+| 4096 | 968,835 | 235,089 (4.12x) | 929,826 | 234,330 (3.97x) | 3,072,701 | 756,784 (4.06x) |
 
-The core takes 11,210 LUTs and 52 DSP blocks and meets 40 MHz with 0.130 ns to spare.
-Logs: `results/ntt_40MHz.uart.txt`, `results/implementation_ntt_40MHz.txt`.
+For n = 4096 the product takes 7.57 ms with vector code. With exactly the program of the earlier measurement, the vector forward transform on this core needs
+234,567 cycles, and the earlier one (RTL `e31a9f1`, 40 MHz) 177,025: more cycles for each instruction, but 2.35 ms instead of 4.43 ms.
+
+The benchmark SoC with 128 KB data memory meets 100 MHz with 0.310 ns to spare.
+Logs: `results/ntt_100MHz.uart.txt`, `results/implementation_ntt_100MHz.txt`; the program of the earlier measurement:
+`results/ntt_e31a9f1_program_100MHz.uart.txt` and `results/ntt_40MHz.uart.txt`.
