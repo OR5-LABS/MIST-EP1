@@ -14,7 +14,7 @@ os.makedirs(out, exist_ok=True)
 # ---- UDB description ---------------------------------------------------------------
 d = yaml.safe_load(open(f"{src}/hazard3-rv32imacb-u-pmp.yaml"))
 d["name"] = name
-d["description"] = "MIST-EP1: RV32IMAC with a subset of Zve32x (VLEN 128, SEW 32), machine mode only, no interrupt inputs"
+d["description"] = "MIST-EP1: RV32IMAC with a subset of Zve32x (VLEN 128, SEW 32), machine mode only"
 # RV32IMAC_Zicsr_Zifencei_Zicntr
 keep = {"I", "M", "Zmmul", "A", "Zaamo", "Zalrsc", "C", "Zca", "Zicsr", "Zifencei", "Zicntr", "Sm"}
 ext = [e for e in d["implemented_extensions"] if e["name"] in keep]
@@ -35,7 +35,6 @@ p.update({
     "MIMPID_IMPLEMENTED": False, "WFI_FINITE": True,
     "HPM_COUNTER_EN": hpm,
     "MCOUNTINHIBIT_IMPLEMENTED": True, "COUNTINHIBIT_EN": [False] * 32,   # reads as zero
-    "MEI_INTR_IMPL": False, "MSI_INTR_IMPL": False, "MTI_INTR_IMPL": False,
     "NUM_PMP_ENTRIES": 0,
 })
 p.pop("HPM_EVENTS", None)
@@ -66,7 +65,6 @@ m["pmp"].update({"count": 0, "usable_count": 0})
 m["misaligned"]["exceptions"]["load_store"] = {"None": None}
 m["regions"][1]["attributes"]["misaligned_exceptions"]["load_store"] = {"None": None}
 j["platform"].update({"archid": 0x41535452, "impid": 0, "wfi_is_nop": True})
-for k in j["platform"]["interrupts"]["machine"].values(): k["supported"] = False
 j["platform"]["reservation"].update({"reservation_set_size_exp": 2, "require_exact_reservation_addr": True,
                                      "invalidate_on_same_hart_store": True, "invalidate_on_xret": False})
 e = j["extensions"]
