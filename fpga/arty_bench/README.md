@@ -7,6 +7,7 @@ block RAMs read on the falling clock edge.
 ```bash
 ./bench.sh -f 40            # CoreMark: firmware, bitstream, program, capture the board's report
 ./bench.sh -b dhrystone     # Dhrystone 2.1
+HERV=<path> ./bench.sh -b ntt   # 32-bit NTT of the HERV library, scalar and vector code, 128 KB data memory
 
 sw/build.sh coremark -n 10 -o build/cm.mem && ./sim.sh build/cm.mem    # same SoC in Verilator, no board
 ```

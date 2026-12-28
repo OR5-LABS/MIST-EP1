@@ -7,7 +7,7 @@
 // cycle only, so that address has one and a half cycles; arty_a7_100t.xdc says so to Vivado.
 // Paths from the element counter of vector loads, which changes in every cycle, have half a cycle.
 //   0x0000_0000 IMEM 64 KB (code, rodata, .data image; data port read-only)
-//   0x8000_0000 DRAM 32 KB
+//   0x8000_0000 DRAM 32 KB (DRAM_WORDS)
 //   0x1000_0000 W: UART TX byte        0x1000_0004 R: bit0 = TX busy
 //   0x2000_0000 W: done/result (LEDs)  0x2000_0008 R: free-running cycle counter
 module arty_soc #(
