@@ -1,8 +1,10 @@
-/* HERV's 32-bit negacyclic NTT (q < 2^30) on MIST-EP1: scalar and vector code.
- * Every result is compared with a plain transform computed on the board; the
- * cycles come from the counter of the SoC. Needs 128 KB of data memory. */
+/* HERV's 32-bit negacyclic NTT (q < 2^30) on MIST-EP1, element-wise arithmetic, and
+ * whole polynomial products in Z_q[X]/(X^n + 1): scalar and vector code. Every result
+ * is compared with a plain computation on the board; the cycles come from the counter
+ * of the SoC. Needs 128 KB of data memory. */
 #include <stdint.h>
 #include "herv/ntt32_core.h"
+#include "herv/eltwise32_core.h"
 
 #define MAX_N 4096u
 #define UART_TX   (*(volatile uint32_t *)0x10000000u)
@@ -29,7 +31,53 @@ static uint32_t powmod(uint32_t a, uint32_t e, uint32_t q) {
 static uint32_t companion(uint32_t a, uint32_t q) { return (uint32_t)(((uint64_t)a << 32) / q); }
 static uint32_t input(uint32_t i, uint32_t q) { return i * 2654435761u % q; }
 
-static int bench(uint32_t bits) {
+static uint32_t input2(uint32_t i, uint32_t q) { return (i * 1597334677u + 12345u) % q; }
+
+/* Coefficient k of the product of the two input polynomials, X^n = -1 */
+static uint32_t coefficient(uint32_t k, uint32_t n, uint32_t q) {
+  uint32_t s = 0, i;
+  for (i = 0; i < n; i++) {
+    const uint32_t p = i <= k ? mulmod(input(i, q), input2(k - i, q), q) : mulmod(input(i, q), input2(n + k - i, q), q);
+    s = (i <= k ? s + p : s + q - p) % q;
+  }
+  return s;
+}
+
+static uint32_t a_hash;   /* of all coefficients from the scalar code: the vector code must give the same */
+
+static void show(const char *what, uint32_t c) { str(what); num(c, 9); }
+
+/* Uses the tables that bench() has just built */
+static int product(const herv_ntt32_tables *tb) {
+  const uint32_t n = tb->n, q = tb->q;
+  const herv_mod32 m = herv_mod32_init(q);
+  int vec, bad = 0;
+  for (vec = 0; vec < 2; vec++) {
+    uint32_t c, i, wrong = 0, step = n <= 64 ? 1 : n / 8 + 1;
+    num(n, 6); str(vec ? "  vector" : "  scalar");
+    for (i = 0; i < n; i++) { x[i] = input(i, q); ref[i] = input2(i, q); }
+    c = CYCLES; herv_add32(x, x, ref, n, q, vec); c = CYCLES - c; show("  add ", c);
+    for (i = 0; i < n; i++) wrong += x[i] != (input(i, q) + input2(i, q)) % q;
+    c = CYCLES; herv_sub32(x, x, ref, n, q, vec); c = CYCLES - c; show("  subtract ", c);
+    for (i = 0; i < n; i++) wrong += x[i] != input(i, q);
+    c = CYCLES; herv_mul32(x, x, ref, n, &m, vec); c = CYCLES - c; show("  multiply ", c);
+    for (i = 0; i < n; i++) { wrong += x[i] != mulmod(input(i, q), input2(i, q), q); x[i] = input(i, q); }
+    c = CYCLES;
+    herv_ntt32_forward(tb, x, 0, vec); herv_ntt32_forward(tb, ref, 0, vec);
+    herv_mul32(x, x, ref, n, &m, vec); herv_ntt32_inverse(tb, x, 0, vec);
+    c = CYCLES - c; show("  polynomial product ", c);
+    if (!vec) {   /* all coefficients for n = 64, eight and the last one for longer polynomials */
+      for (i = 0; i < n; i += step) wrong += x[i] != coefficient(i, n, q);
+      wrong += x[n - 1] != coefficient(n - 1, n, q);
+    }
+    { uint32_t h = 0; for (i = 0; i < n; i++) h = h * 31u + x[i]; if (!vec) a_hash = h; else wrong += h != a_hash; }
+    str("  wrong "); num(wrong, 0); str("\n");
+    bad |= wrong != 0;
+  }
+  return bad;
+}
+
+static int bench(uint32_t bits, int prod) {
   const uint32_t q = 1073479681u, n = 1u << bits;            /* prime, q = 1 mod 2^18 */
   const uint32_t psi = powmod(11, (q - 1) / (2 * n), q), ipsi = powmod(psi, q - 2, q);
   herv_ntt32_tables tb;
@@ -45,6 +93,8 @@ static int bench(uint32_t bits) {
   tb.n = n; tb.q = q; tb.w = w; tb.wp = wp; tb.iw = iw; tb.iwp = iwp;
   tb.last[0] = powmod(n, q - 2, q); tb.last[1] = companion(tb.last[0], q);
   tb.last[2] = mulmod(iw[1], tb.last[0], q); tb.last[3] = companion(tb.last[2], q);
+
+  if (prod) return bad | product(&tb);
 
   for (i = 0; i < n; i++) ref[i] = input(i, q);
   for (m = 1, t = n / 2; m < n; m *= 2, t /= 2)
@@ -73,7 +123,9 @@ int main(void) {
   __asm__ volatile("csrs mstatus, %0" :: "r"(0x600));         /* vector unit on */
   str("\nHERV 32-bit NTT on MIST-EP1, q = 1073479681, "); num(CLK_MHZ, 0); str(" MHz\n");
   str("     n  code    direction  cycles   instr.  direction  cycles   instr.\n");
-  for (bits = 6; bits <= 12; bits++) bad |= bench(bits);
+  for (bits = 6; bits <= 12; bits++) bad |= bench(bits, 0);
+  str("Element-wise arithmetic and polynomial products (two forward NTTs, multiply, inverse NTT), cycles\n");
+  for (bits = 6; bits <= 12; bits++) bad |= bench(bits, 1);
   str(bad ? "ERRORS detected\n" : "Correct operation validated\n");
   str("NTT done\n");
   return bad;
