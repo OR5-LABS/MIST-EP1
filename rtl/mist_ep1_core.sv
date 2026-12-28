@@ -177,7 +177,8 @@ module mist_ep1_core
   // even number, processed in two beats: see `lg` / S_VARITH2).
   //   vsetvli / vsetivli / vsetvl   any other vtype sets vill and vl = 0
   //   vle32.v / vse32.v    unit-stride, maskable
-  //   vadd.vv / vmul.vv / vmacc.vv    maskable
+  //   vadd.vv / vadd.vx / vsub.vv / vsub.vx / vminu.vv    maskable
+  //   vmul.vv / vmul.vx / vmulhu.vx / vmacc.vv / vnmsac.vx    maskable
   //   vmseq.vv             one bit per element, maskable
   //   vmerge.vvm / vmerge.vxm / vmv.v.v / vmv.v.x / vmv.x.s
   // Tail and masked-off elements are undisturbed, whatever vta and vma say.
@@ -193,7 +194,7 @@ module mist_ep1_core
 
   wire [5:0] rvv_funct6 = instr[31:26];
   wire       rvv_vm     = instr[25];             // 1=unmasked, 0=masked (v0.t)
-  // OP-V sub-formats via funct3: 000=OPIVV 010=OPMVV 100=OPIVX 111=OPCFG
+  // OP-V sub-formats via funct3: 000=OPIVV 010=OPMVV 100=OPIVX 110=OPMVX 111=OPCFG
   wire is_opv      = (opcode == OP_V);
   wire is_opcfg    = is_opv && (funct3 == 3'b111);          // vset{i}vli
   wire rvv_vsetivli= is_opcfg && (instr[31:30] == 2'b11);   // AVL = uimm[4:0]
@@ -202,10 +203,20 @@ module mist_ep1_core
   wire is_opivv    = is_opv && (funct3 == 3'b000);
   wire is_opmvv    = is_opv && (funct3 == 3'b010);
   wire is_opivx    = is_opv && (funct3 == 3'b100);
+  wire is_opmvx    = is_opv && (funct3 == 3'b110);
 
   wire rvv_vadd  = is_opivv && (rvv_funct6 == 6'b000000);
   wire rvv_vmul  = is_opmvv && (rvv_funct6 == 6'b100101);
   wire rvv_vmacc = is_opmvv && (rvv_funct6 == 6'b101101);
+  wire rvv_vsub  = is_opivv && (rvv_funct6 == 6'b000010);     // vs2 - vs1
+  wire rvv_vminu = is_opivv && (rvv_funct6 == 6'b000100);
+  wire rvv_vaddx = is_opivx && (rvv_funct6 == 6'b000000);
+  wire rvv_vsubx = is_opivx && (rvv_funct6 == 6'b000010);     // vs2 - x[rs1]
+  wire rvv_vmulx = is_opmvx && (rvv_funct6 == 6'b100101);
+  wire rvv_vmulhux = is_opmvx && (rvv_funct6 == 6'b100100);   // high half, unsigned
+  wire rvv_vnmsacx = is_opmvx && (rvv_funct6 == 6'b101111);   // vd - x[rs1] * vs2
+  // the first operand is x[rs1] in every element
+  wire rvv_opx   = rvv_vaddx | rvv_vsubx | rvv_vmulx | rvv_vmulhux | rvv_vnmsacx;
   wire rvv_vmvvx = is_opivx && (rvv_funct6 == 6'b010111) && rvv_vm  && (rs2 == 5'd0);   // vmv.v.x (OPIVX)
   wire rvv_vmvvv = is_opivv && (rvv_funct6 == 6'b010111) && rvv_vm  && (rs2 == 5'd0);   // vmv.v.v
   wire rvv_vmergex = is_opivx && (rvv_funct6 == 6'b010111) && !rvv_vm;                   // vmerge.vxm
@@ -218,7 +229,8 @@ module mist_ep1_core
 
   // arith ops that write a vreg through the lane datapath (subject to masking):
   wire rvv_arith   = rvv_vadd | rvv_vmul | rvv_vmacc | rvv_vmvvx
-                     | rvv_vmseq | rvv_vmerge | rvv_vmergex | rvv_vmvvv;
+                     | rvv_vmseq | rvv_vmerge | rvv_vmergex | rvv_vmvvv
+                     | rvv_vsub | rvv_vminu | rvv_opx;
   // nf = 0, mew = 0, mop = unit-stride, lumop = 0: no segment, strided, indexed, whole-register or fault-only-first
   wire rvv_unit    = (funct3 == 3'b110) && (instr[31:26] == 6'd0) && (rs2 == 5'd0);
   wire rvv_vle     = (opcode == OP_VLOAD)  && rvv_unit;            // vle32.v
@@ -247,8 +259,8 @@ module mist_ep1_core
   // register groups: with LMUL = 2 the numbers are even; a masked instruction does not
   // write v0, except a mask; the mask that vmseq.vv writes may overlap a source group
   // in its first register only
-  wire rvv_uses1  = rvv_vadd | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmvvv;
-  wire rvv_uses2  = rvv_vadd | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmergex;
+  wire rvv_uses1  = rvv_vadd | rvv_vsub | rvv_vminu | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmvvv;
+  wire rvv_uses2  = rvv_vadd | rvv_vsub | rvv_vminu | rvv_vmul | rvv_vmacc | rvv_vmseq | rvv_vmerge | rvv_vmergex | rvv_opx;
   wire rvv_badreg = (lmul2_r && ((rvv_uses1 && rs1[0]) || (rvv_uses2 && rs2[0]) || ((rvv_arith || rvv_vle || rvv_vse) && !rvv_vmseq && rd[0]) ||
                                  (rvv_vmseq && (rd == rs1 + 5'd1 || rd == rs2 + 5'd1)))) ||
                     (!rvv_vm && (rvv_arith || rvv_vle) && !rvv_vmseq && rd == 5'd0);
@@ -358,7 +370,7 @@ module mist_ep1_core
   end
 
   // ---- RVV lane compute (SEW=32, 4 lanes) ----------------------------------
-  // vd1 = v[vs1], vd2 = v[vs2], vd3 = v[vd] (accumulator for vmacc).
+  // vd1 = v[vs1], vd2 = v[vs2], vd3 = v[vd] (accumulator for vmacc and vnmsac).
   wire [31:0] s1_0=vd1[31:0],  s1_1=vd1[63:32],  s1_2=vd1[95:64],  s1_3=vd1[127:96];
   wire [31:0] s2_0=vd2[31:0],  s2_1=vd2[63:32],  s2_2=vd2[95:64],  s2_3=vd2[127:96];
   wire [31:0] vd_0=vd3[31:0],  vd_1=vd3[63:32],  vd_2=vd3[95:64],  vd_3=vd3[127:96];
@@ -367,25 +379,36 @@ module mist_ep1_core
   // and the splat scalar are passed as explicit arguments so the continuous-
   // assign sensitivity list covers a control change even when the data operands
   // are unchanged (iverilog only tracks a function's actual arguments).
-  // sel: 0 vadd, 1 vmul, 2 vmacc, 3 vmv.v.x(splat), 4 vmseq(EQ), 5 vmerge
-  function automatic [31:0] rvv_lane(input [2:0] sel, input [31:0] a,
-                                     input [31:0] b, input [31:0] c,
+  // One 32 x 32 multiplier per lane serves all multiplications: p is the full unsigned product.
+  // sel: 0 vadd, 1 vmul, 2 vmacc, 3 vmv.v.x(splat), 4 vmseq(EQ), 5 vmerge, 8 vsub, 9 vminu, 10 vmulhu, 11 vnmsac
+  function automatic [31:0] rvv_lane(input [3:0] sel, input [31:0] a,
+                                     input [31:0] b, input [31:0] c, input [63:0] p,
                                      input [31:0] scl, input mbit);
     unique case (sel)
-      3'd0: rvv_lane = a + b;           // vadd.vv
-      3'd1: rvv_lane = a * b;           // vmul.vv
-      3'd2: rvv_lane = c + a * b;       // vmacc.vv (vd += vs1*vs2)
-      3'd3: rvv_lane = scl;             // vmv.v.x (splat x[rs1])
-      3'd4: rvv_lane = (a == b) ? 32'd1 : 32'd0;   // vmseq.vv (per-elem compare)
-      3'd6: rvv_lane = a;               // vmv.v.v
-      3'd7: rvv_lane = mbit ? scl : b;  // vmerge.vxm: v0-bit ? x[rs1] : vs2
+      4'd0: rvv_lane = a + b;           // vadd
+      4'd1: rvv_lane = p[31:0];         // vmul
+      4'd2: rvv_lane = c + p[31:0];     // vmacc.vv (vd += vs1*vs2)
+      4'd3: rvv_lane = scl;             // vmv.v.x (splat x[rs1])
+      4'd4: rvv_lane = (a == b) ? 32'd1 : 32'd0;   // vmseq.vv (per-elem compare)
+      4'd6: rvv_lane = a;               // vmv.v.v
+      4'd7: rvv_lane = mbit ? scl : b;  // vmerge.vxm: v0-bit ? x[rs1] : vs2
+      4'd8: rvv_lane = b - a;           // vsub
+      4'd9: rvv_lane = (b < a) ? b : a; // vminu.vv
+      4'd10: rvv_lane = p[63:32];       // vmulhu.vx
+      4'd11: rvv_lane = c - p[31:0];    // vnmsac.vx (vd -= x[rs1]*vs2)
       default: rvv_lane = mbit ? a : b; // vmerge.vvm: v0-bit ? vs1 : vs2
     endcase
   endfunction
-  wire [2:0] rvv_sel = rvv_vmul   ? 3'd1 : rvv_vmacc  ? 3'd2 :
-                       rvv_vmvvx  ? 3'd3 : rvv_vmseq  ? 3'd4 :
-                       rvv_vmvvv  ? 3'd6 : rvv_vmergex ? 3'd7 :
-                       rvv_vmerge ? 3'd5 : 3'd0;
+  wire [3:0] rvv_sel = (rvv_vmul | rvv_vmulx) ? 4'd1 : rvv_vmacc ? 4'd2 :
+                       rvv_vmvvx  ? 4'd3 : rvv_vmseq  ? 4'd4 :
+                       rvv_vmvvv  ? 4'd6 : rvv_vmergex ? 4'd7 :
+                       rvv_vmerge ? 4'd5 : (rvv_vsub | rvv_vsubx) ? 4'd8 :
+                       rvv_vminu  ? 4'd9 : rvv_vmulhux ? 4'd10 :
+                       rvv_vnmsacx ? 4'd11 : 4'd0;
+  wire [31:0] oa_0 = rvv_opx ? rdata1 : s1_0, oa_1 = rvv_opx ? rdata1 : s1_1,
+              oa_2 = rvv_opx ? rdata1 : s1_2, oa_3 = rvv_opx ? rdata1 : s1_3;
+  wire [63:0] mp_0 = {32'd0, oa_0} * {32'd0, s2_0}, mp_1 = {32'd0, oa_1} * {32'd0, s2_1},
+              mp_2 = {32'd0, oa_2} * {32'd0, s2_2}, mp_3 = {32'd0, oa_3} * {32'd0, s2_3};
   // global element index base for this beat: 4*lg (lanes 4..7 at lg=1, LMUL=2).
   wire [3:0] eidx0 = {2'd0, lg, 2'b00};       // = 4*lg   (0 or 4)
   wire [3:0] ei0 = eidx0 + 4'd0, ei1 = eidx0 + 4'd1,
@@ -398,10 +421,10 @@ module mist_ep1_core
   wire mb3 = rvv_vm ? 1'b1 : v0mask[ei3];
   // vmerge always selects on the v0 bit (its "mask" is the select, not a predicate).
   wire sb0 = v0mask[ei0], sb1 = v0mask[ei1], sb2 = v0mask[ei2], sb3 = v0mask[ei3];
-  wire [31:0] r0 = rvv_lane(rvv_sel, s1_0, s2_0, vd_0, rdata1, sb0);
-  wire [31:0] r1 = rvv_lane(rvv_sel, s1_1, s2_1, vd_1, rdata1, sb1);
-  wire [31:0] r2 = rvv_lane(rvv_sel, s1_2, s2_2, vd_2, rdata1, sb2);
-  wire [31:0] r3 = rvv_lane(rvv_sel, s1_3, s2_3, vd_3, rdata1, sb3);
+  wire [31:0] r0 = rvv_lane(rvv_sel, oa_0, s2_0, vd_0, mp_0, rdata1, sb0);
+  wire [31:0] r1 = rvv_lane(rvv_sel, oa_1, s2_1, vd_1, mp_1, rdata1, sb1);
+  wire [31:0] r2 = rvv_lane(rvv_sel, oa_2, s2_2, vd_2, mp_2, rdata1, sb2);
+  wire [31:0] r3 = rvv_lane(rvv_sel, oa_3, s2_3, vd_3, mp_3, rdata1, sb3);
 
   // active(i): lane i is written iff its element index < vl AND (unmasked OR v0
   // bit set). The merges use v0 to select, so they write every element below vl.

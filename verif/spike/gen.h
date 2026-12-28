@@ -24,13 +24,15 @@ struct Gen {
   void li(u32 r, u32 v) { w(((v + 0x800) & ~0xfffu) | r << 7 | 0x37); w(I((s32)(v << 20) >> 20, r, 0, r, 0x13)); }
   void c16(u32 v) { h(v); h(1); }                       // a compressed instruction that may trap: the handler skips 4 bytes
   // the vector instructions of MIST-EP1, with legal and illegal register groups; x8 is aligned
-  void vector() { static const u32 VT[] = {0xd0, 0xd1, 0xd0, 0xd1, 0x10, 0x51, 0x90, 0xd1, 0xd8, 0xd7, 0xd4, 0x1d0}; u32 vm = R(3) ? 1u << 25 : 0; auto V = [&] { u32 v = R(32); return R(16) ? v & ~1u : v; }; auto T = [&] { return R(10) ? VT[R(8)] : VT[8 + R(4)]; };
+  void vector() { static const u32 VT[] = {0xd0, 0xd1, 0xd0, 0xd1, 0x10, 0x51, 0x90, 0xd1, 0xd8, 0xd7, 0xd4, 0x1d0}; u32 vm = R(3) ? 1u << 25 : 0;
+    // funct6, funct3: vadd vmul vmacc vmseq vsub vminu (.vv), vadd vsub vmul vmulhu vnmsac (.vx)
+    static const u32 VO[][2] = {{0, 0}, {0x25, 2}, {0x2d, 2}, {0x18, 0}, {2, 0}, {4, 0}, {0, 4}, {2, 4}, {0x25, 6}, {0x24, 6}, {0x2f, 6}}; auto V = [&] { u32 v = R(32); return R(16) ? v & ~1u : v; }; auto T = [&] { return R(10) ? VT[R(8)] : VT[8 + R(4)]; };
     switch (R(14)) {
     case 0: w(T() << 20 | (R(4) ? rs() : 0) << 15 | 7 << 12 | (R(4) ? rd() : 0) << 7 | 0x57); break;
     case 1: w(3u << 30 | (T() & 0xff) << 20 | R(12) << 15 | 7 << 12 | (R(4) ? rd() : 0) << 7 | 0x57); break;
     case 2: { u32 r = 5 + R(3); li(r, R(12) ? T() : g()); w(0x40u << 25 | r << 20 | (R(4) ? rs() : 0) << 15 | 7 << 12 | (R(4) ? rd() : 0) << 7 | 0x57); break; }
-    case 3: case 4: { static const u32 o[][2] = {{0, 0}, {0x25, 2}, {0x2d, 2}, {0x18, 0}}; auto &q = o[R(4)]; w(q[0] << 26 | vm | V() << 20 | V() << 15 | q[1] << 12 | V() << 7 | 0x57); break; }
-    case 5: { static const u32 o[][2] = {{0, 0}, {0x25, 2}, {0x2d, 2}, {0x18, 0}}; auto &q = o[R(4)]; u32 a = R(15) * 2 + 2; w(q[0] << 26 | vm | a << 20 | V() << 15 | q[1] << 12 | (R(2) ? a : V()) << 7 | 0x57); break; }
+    case 3: case 4: { auto &q = VO[R(11)]; w(q[0] << 26 | vm | V() << 20 | V() << 15 | q[1] << 12 | V() << 7 | 0x57); break; }
+    case 5: { auto &q = VO[R(11)]; u32 a = R(15) * 2 + 2; w(q[0] << 26 | vm | a << 20 | V() << 15 | q[1] << 12 | (R(2) ? a : V()) << 7 | 0x57); break; }
     case 6: w(0x17u << 26 | V() << 20 | V() << 15 | V() << 7 | 0x57); break;                      // vmerge.vvm
     case 7: w(0x17u << 26 | V() << 20 | rs() << 15 | 4 << 12 | V() << 7 | 0x57); break;             // vmerge.vxm
     case 8: w(0x17u << 26 | 1u << 25 | (R(9) ? 0 : V()) << 20 | V() << 15 | V() << 7 | 0x57); break;  // vmv.v.v

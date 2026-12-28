@@ -230,7 +230,14 @@ _start:
 #ifndef REFERENCE
     // 8: instructions that do not exist here trap
     INIT
-    TRAPS 8, 2, "vsub.vv v6, v1, v2"
+    TRAPS 8, 2, "vrsub.vx v6, v1, a0"
+    TRAPS 8, 2, "vminu.vx v6, v1, a0"
+    TRAPS 8, 2, "vmin.vv v6, v1, v2"
+    TRAPS 8, 2, "vmulhu.vv v6, v1, v2"
+    TRAPS 8, 2, "vmulh.vx v6, v1, a0"
+    TRAPS 8, 2, "vmacc.vx v6, a0, v1"
+    TRAPS 8, 2, "vnmsub.vx v6, a0, v1"
+    TRAPS 8, 2, "vnmsac.vv v6, v1, v2"
     TRAPS 8, 2, "vle8.v v6, (s1)"
     TRAPS 8, 2, "vlse32.v v6, (s1), x0"
     TRAPS 8, 2, "vluxei32.v v6, (s1), v1"
@@ -268,6 +275,33 @@ _start:
 #ifndef REFERENCE
     TRAPS 11, 6, "amoadd.w a0, a0, (a1)"
 #endif
+    // 13: subtract, minimum, multiply high, multiply-subtract, and a scalar first operand
+    vsetivli x0, 4, e32, m1, tu, mu
+    INIT
+    li   a0, 0xFFFFFFFE
+    vsub.vv v6, v1, v2                      // vs2 is the first operand of the subtraction
+    VS4  13, 6, -4, -4, -4, -4
+    vadd.vx v6, v1, a0
+    VS4  13, 6, -1, 0, 1, 2
+    vsub.vx v7, v1, a0
+    VS4  13, 7, 3, 4, 5, 6
+    vminu.vv v3, v6, v1                     // unsigned: -1 is the largest value
+    VS4  13, 3, 1, 0, 1, 2
+    vmul.vx v3, v2, a0
+    VS4  13, 3, -10, -12, -14, -16
+    vmulhu.vx v3, v2, a0
+    VS4  13, 3, 4, 5, 6, 7
+    vnmsac.vx v4, a0, v2                    // vd - x * vs2 = 11 + 2 * 5 ..
+    VS4  13, 4, 21, 24, 27, 30
+    vsetivli x0, 7, e32, m2, tu, mu
+    INIT
+    li   a0, 3
+    vnmsac.vx v6, a0, v4, v0.t
+    VS4  13, 6, OLD - 33, OLD, OLD - 39, OLD
+    VS4  13, 7, OLD - 45, OLD, OLD - 51, OLD
+    TRAPS 13, 2, "vmulhu.vx v6, v1, a0"
+    TRAPS 13, 2, "vsub.vv v6, v4, v1"
+    vsub.vx v6, v4, a1                      // an odd scalar register number is no register group
     // 12: with mstatus.VS = 0 RVV instructions trap
     li   t0, 0x600
     csrc mstatus, t0
