@@ -1,0 +1,53 @@
+Verification results, MIST-EP1, all in simulation
+RTL: commit 0d432f7. Simulator: Verilator 5.036; Icarus Verilog 12 for run_debug.sh and run_negative.sh. GCC 14.2.0.
+
+Certification tests (riscv-arch-test ff048d2, Sail RISC-V model 0.17.1), the same programs as for a77b0ab
+priv/Exceptions              7/7
+priv/Interrupts              12/12
+priv/Sm                      29/29
+rv32i/I                      39/39
+rv32i/M                      8/8
+rv32i/Zaamo                  9/9
+rv32i/Zalrsc                 2/2
+rv32i/Zca                    26/26
+rv32i/Zicntr                 2/2
+rv32i/Zicsr                  6/6
+rv32i/Zifencei               1/1
+rv32i/Zmmul                  4/4
+TOTAL 145/145 passed
+
+riscv-tests d11abcf (rv32ui, um, ua, uc, mi)
+rv32mi-breakpoint FAIL (1)
+rv32mi-pmpaddr FAIL (1)
+result: 76 / 78
+
+Comparison with Spike 7d673bd, seeds 1000..1499 in four parts, sums
+4000000 instructions equal to Spike, 199996 traps
+  accepted: SC fails after another store, atomic, trap or xRET of this hart since LR (Zalrsc: SC may fail spuriously; not a constrained loop): 2620
+  accepted: marchid is chosen by the implementation: 411
+  accepted: mcycle counts clock cycles: 1566
+  accepted: mie reads zero: no interrupt inputs: 5855
+  accepted: misa.X: the custom vector instructions: 407
+  accepted: misaligned LR/SC/AMO: misaligned exception instead of access fault (A extension allows both): 7700
+  accepted: mtvec.MODE is WARL: this core has direct mode only: 250
+  cause 11: 3380
+  cause 2: 183124
+  cause 3: 5792
+  cause 5: 1666
+  cause 7: 6034
+  vector instruction: 57365
+  vector instruction, masked: 30783
+  vector instruction, trap: 93827
+  vector instruction, vl = 0: 14205
+  vset, LMUL 1: 15732
+  vset, LMUL 2: 16053
+  vset, not supported (vill): 5060
+  vset, trap: 20443
+
+Eight planted bugs, all found (seeds 1..60, 6000 instructions; the last one only by the full run, in all four parts,
+and by check 13 of rvv_rules.S)
+  vsub operands swapped; vminu signed; vmulhu signed; vnmsac sign; vadd.vx with a vector operand;
+  odd vs2 accepted at LMUL 2; scalar operand missing in the last element of the second beat; odd vs1 of vsub.vv accepted
+
+programs/rvv_rules.S: pass; with -DREFERENCE: 0 0 0 1 on the core and on Spike (all checks pass)
+Regression: build.sh, run_vector.sh, run_debug.sh and run_negative.sh give the results in tests/expected.txt
