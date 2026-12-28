@@ -27,6 +27,10 @@ module mist_ep1_vregfile (
   assign vd1 = v[va1];
   assign vd2 = v[va2];
   assign vd3 = v[va3];
-  assign vd0 = v[0];
   always_ff @(posedge clk) if (vwe) v[vwa] <= vwd;
+  // v0 has a copy in flip-flops: a fourth, fixed read port would keep the array out of the FPGA's LUT memory
+  logic [127:0] v0;
+  initial v0 = '0;
+  always_ff @(posedge clk) if (vwe && vwa == 5'd0) v0 <= vwd;
+  assign vd0 = v0;
 endmodule
