@@ -23,7 +23,7 @@ int main(int ac, char **av) {
   for (int s = s0; s < s0 + cnt; s++) {
     static Ref *ref = nullptr; delete ref; ref = new Ref(core_isa(), CORE_PRIV, CORE_PMP); Ref &r = *ref; memset(r.mem, 0, MEMB); for (int i = 0; i < 32; i++) r.s()->XPR.write(i, 0);
     Gen g(s, r.mem, F); g.npmp = CORE_PMP; g.program(s);
-    VerilatedContext cx; Vdut t{&cx}; auto &mem = t.rootp->dut__DOT__mem; for (u32 a = 0; a < MEMB; a += 4) mem[a / 4] = r.word(a);
+    VerilatedContext cx; Vdut t{&cx}; auto &mem = t.rootp->dut__DOT__mem; auto &memc = t.rootp->dut__DOT__memc; for (u32 a = 0; a < MEMB; a += 4) mem[a / 4] = memc[a / 4] = r.word(a);
     std::mt19937 q(s * 7 + 1); std::deque<Store> ds; int n = 0, idle = 0, run = 0, held[3] = {0, 0, 0}, pendn = 0; bool usei = CORE_IRQ && s % 4; u32 lastcsr = 0; bool evalnow = false, excl = false; std::deque<std::string> hist;
     t.rst = 1; t.irq = 0; t.clk = 0; t.eval();
     auto fail = [&](const std::string &w) { printf("DIFFERENCE seed %d instruction %d: %s\n", s, n, w.c_str()); for (auto &h : hist) printf("   %s\n", h.c_str());

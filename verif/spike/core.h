@@ -4,7 +4,7 @@
 #endif
 #define CORE_PRIV (SECURE ? "mu" : "m")
 #define CORE_PMP (SECURE ? 8 : 0)
-#define CORE_IRQ 0   // no interrupt inputs
+#define CORE_IRQ 1
 #define CORE_CSR 1
 #define CORE_AHEAD 8   // words stored before the instruction retires
 static const char *core_isa() { return "rv32imac_zicsr_zifencei_zicntr_zicclsm_zve32x_zvl128b"; }
@@ -19,7 +19,6 @@ static void core_features(Feat &F) {
 // state that differs after a CSR write: the reason if the specification allows it, else null
 static const char *accept(int csr, u32 d, u32 s, u32 written, Ref &r) {
   if (csr == 0x305 && written == 0x305 && (s & 3) == 1 && d == (s & ~3u)) return "mtvec.MODE is WARL: this core has direct mode only";
-  if (csr == 0x304 && d == 0) return "mie reads zero: no interrupt inputs";
   if (csr == 0x300 && !((d ^ s) & ~0x80000600u) && (d & 0x600) && (s & 0x600)) return "mstatus.VS: Dirty may be set more often than necessary";
   u32 q = r.word(r.csr(0x341));                 // the instruction that trapped
   if (csr == 0x342 && (q & 0x7f) == 0x2f && ((d == 6 && s == 7) || (d == 4 && s == 5)) && (r.csr(0x343) & 3)) return "misaligned LR/SC/AMO: misaligned exception instead of access fault (A extension allows both)";
