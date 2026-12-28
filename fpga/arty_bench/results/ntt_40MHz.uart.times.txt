@@ -1,18 +1,33 @@
-    15.360  HERV 32-bit NTT on MIST-EP1, q = 1073479681, 40 MHz
-    15.376       n  code    direction  cycles   instr.  direction  cycles   instr.
-    15.376      64  scalar  forward      8878     3635  inverse      8614     3421  wrong 0
-    15.392      64  vector  forward      2523      830  inverse      2375      770  wrong 0
-    15.408     128  scalar  forward     20142     8211  inverse     19927     7903  wrong 0
-    15.408     128  vector  forward      4097     1133  inverse      3991     1097  wrong 0
-    15.440     256  scalar  forward     43660    17728  inverse     42623    16808  wrong 0
-    15.440     256  vector  forward      8288     2252  inverse      8137     2204  wrong 0
-    15.488     512  scalar  forward     97448    39502  inverse     96404    38044  wrong 0
-    15.504     512  vector  forward     18704     4935  inverse     18460     4863  wrong 0
-    15.584    1024  scalar  forward    209166    84607  inverse    204892    80597  wrong 0
-    15.600    1024  vector  forward     38391    10111  inverse     38166    10091  wrong 0
-    15.792    2048  scalar  forward    459618   185769  inverse    454525   178959  wrong 0
-    15.808    2048  vector  forward     86138    22350  inverse     85377    22148  wrong 0
-    16.176    4096  scalar  forward    977008   394286  inverse    956421   375464  wrong 0
-    16.224    4096  vector  forward    177025    46058  inverse    176539    46164  wrong 0
-    16.240  Correct operation validated
-    16.240  NTT done
+    14.751  HERV 32-bit NTT on MIST-EP1, q = 1073479681, 40 MHz
+    14.767       n  code    direction  cycles   instr.  direction  cycles   instr.
+    14.767      64  scalar  forward      8880     3623  inverse      8704     3432  wrong 0
+    14.783      64  vector  forward      2585      854  inverse      2465      805  wrong 0
+    14.799     128  scalar  forward     20106     8169  inverse     20151     7915  wrong 0
+    14.799     128  vector  forward      4133     1147  inverse      4063     1124  wrong 0
+    14.831     256  scalar  forward     43433    17569  inverse     42266    16563  wrong 0
+    14.831     256  vector  forward      8340     2271  inverse      8228     2239  wrong 0
+    14.883     512  scalar  forward     96959    39169  inverse     95925    37544  wrong 0
+    14.895     512  vector  forward     18783     4962  inverse     18611     4921  wrong 0
+    14.975    1024  scalar  forward    207654    83677  inverse    200824    78560  wrong 0
+    14.991    1024  vector  forward     38534    10159  inverse     38416    10189  wrong 0
+    15.167    2048  scalar  forward    456564   183897  inverse    447391   174875  wrong 0
+    15.199    2048  vector  forward     86404    22438  inverse     85847    22333  wrong 0
+    15.567    4096  scalar  forward    968835   389513  inverse    929826   363187  wrong 0
+    15.599    4096  vector  forward    177547    46231  inverse    177428    46517  wrong 0
+    15.616  Element-wise arithmetic and polynomial products (two forward NTTs, multiply, inverse NTT), cycles
+    15.631      64  scalar  add      1329  subtract      1299  multiply      3236  polynomial product     29723  wrong 0
+    15.679      64  vector  add       466  subtract       470  multiply       668  polynomial product      8303  wrong 0
+    15.695     128  scalar  add      2641  subtract      2579  multiply      6442  polynomial product     66820  wrong 0
+    15.727     128  vector  add       890  subtract       894  multiply      1284  polynomial product     13613  wrong 0
+    15.743     256  scalar  add      5265  subtract      5139  multiply     12848  polynomial product    142097  wrong 0
+    15.775     256  vector  add      1738  subtract      1742  multiply      2516  polynomial product     27424  wrong 0
+    15.807     512  scalar  add     10518  subtract     10259  multiply     25662  polynomial product    315666  wrong 0
+    15.871     512  vector  add      3434  subtract      3438  multiply      4980  polynomial product     61157  wrong 0
+    15.923    1024  scalar  add     21019  subtract     20499  multiply     51294  polynomial product    667501  wrong 0
+    16.047    1024  vector  add      6826  subtract      6830  multiply      9908  polynomial product    125392  wrong 0
+    16.143    2048  scalar  add     42011  subtract     40979  multiply    102580  polynomial product   1463034  wrong 0
+    16.399    2048  vector  add     13610  subtract     13614  multiply     19764  polynomial product    278419  wrong 0
+    16.559    4096  scalar  add     84000  subtract     81939  multiply    205106  polynomial product   3072701  wrong 0
+    17.055    4096  vector  add     27178  subtract     27182  multiply     39476  polynomial product    571998  wrong 0
+    17.135  Correct operation validated
+    17.135  NTT done

@@ -21,16 +21,22 @@ Clocks: 10 to 120 MHz in steps of 5. CoreMark runs for more than 10 seconds, as 
 The CoreMark sources (`core_*.c`, `coremark.h`) are the unmodified EEMBC files; the build checks their MD5 sums.
 Only `sw/coremark/port/` is ours. CoreMark is (c) EEMBC; see [LICENSE.md](sw/coremark/LICENSE.md).
 
-## 32-bit NTT
+## 32-bit NTT and polynomial products
 
-`-b ntt` runs the 32-bit negacyclic NTT of the HERV library (q = 1073479681) and compares every result with a plain
-transform computed on the board. Measured at 40 MHz, code and data in block RAM, GCC 14.2.0, RTL `e31a9f1`, in cycles:
+`-b ntt` runs the 32-bit negacyclic NTT of the HERV library (q = 1073479681), its element-wise arithmetic, and whole
+products of polynomials in Z_q[X]/(X^n + 1): two forward NTTs, a multiplication and an inverse NTT. The board checks
+the results: the NTTs and the element-wise functions against plain code; the products against directly computed
+coefficients, all for n = 64 and nine for longer ones, and the vector result must equal the scalar result.
+Measured at 40 MHz, code and data in block RAM, GCC 14.2.0, RTL `e31a9f1`, in cycles, for n = 4096:
 
-| n | Forward, scalar | Forward, vector | Inverse, scalar | Inverse, vector |
-| ---: | ---: | ---: | ---: | ---: |
-| 256 | 43,660 | 8,288 | 42,623 | 8,137 |
-| 1024 | 209,166 | 38,391 | 204,892 | 38,166 |
-| 4096 | 977,008 | 177,025 (5.52x) | 956,421 | 176,539 (5.42x) |
+| | Scalar | Vector | Ratio |
+| :--- | ---: | ---: | ---: |
+| Forward NTT | 968,835 | 177,547 | 5.46 |
+| Inverse NTT | 929,826 | 177,428 | 5.24 |
+| Multiplication | 205,106 | 39,476 | 5.20 |
+| Addition | 84,000 | 27,178 | 3.09 |
+| Subtraction | 81,939 | 27,182 | 3.01 |
+| Polynomial product | 3,072,701 | 571,998 | 5.37 |
 
 The core takes 11,210 LUTs and 52 DSP blocks and meets 40 MHz with 0.130 ns to spare.
-Logs: `results/ntt_40MHz.uart.txt`, `results/implementation_ntt_40MHz.txt`.
+Logs, with n = 64 to 4096: `results/ntt_40MHz.uart.txt`, `results/implementation_ntt_40MHz.txt`.
