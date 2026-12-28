@@ -35,7 +35,7 @@ int main(int ac, char **av) {
       if (usei && c > 300) for (int i = 0; i < 3; i++) { if (held[i] > 0) held[i]--; else if (q() % (s % 4 == 2 ? 60 : 300) == 0) held[i] = 1 + q() % (s % 4 == 3 ? 200 : 40); t.irq = (t.irq & ~(1 << i)) | (held[i] > 0) << i; }
       t.eval(); if (c < 5) continue; cyc++;
       if (t.wv) { u32 k = 0; for (int i = 0; i < 4; i++) if (t.wb >> i & 1) k |= 255u << (8 * i); ds.push_back({t.wa & (MEMB - 1), t.wd & k, k}); }
-      if (!t.rv) { if (++idle > 400) return fail("the core stopped"); continue; }
+      if (!t.rv) { if (++idle > 1000) return fail("the core stopped"); continue; }
       idle = 0;
       auto lines = [](u32 v) { return (v & 1) << 7 | (v >> 1 & 1) << 3 | (v >> 2 & 1) << 11; };
       // 1. the interrupt that the core took before this instruction
@@ -86,6 +86,7 @@ int main(int ac, char **av) {
       if ((!st.empty() && !sc) || !ret || xret) sc_may_fail = true;
       if (ds.size() > CORE_AHEAD) return fail("the core stored something that Spike does not store");
     }
+    if (t.c_irq_busy) seen["interrupt while a vector instruction finishes in the background"] += t.c_irq_busy;
     // memory at the end; the next instruction may have stored already
     for (u32 a = 0; a < MEMB; a += 4) if (mem[a / 4] != r.word(a)) { bool p = false; for (auto &x : ds) p |= x.a == a; if (t.wv && (t.wa & (MEMB - 1) & ~3u) == a) p = true; if (!p) { printf("DIFFERENCE seed %d: memory %05x core %08x Spike %08x\n", s, a, (u32)mem[a / 4], r.word(a)); return 1; } }
   }

@@ -7,6 +7,7 @@ module dut #(parameter bit SECURE = 0, STALL = 0) (
   output logic wv, output logic [31:0] wa, wd, output logic [3:0] wb,
   output logic [1:0] c_prv, output logic [31:0] c_mstatus, c_mie, c_mtvec, c_mscratch, c_mepc, c_mcause, c_mtval,
   output logic [2:0] c_mseccfg, output logic [63:0] c_pmpcfg, output logic [31:0] c_pmpaddr [0:7],
+  output logic [31:0] c_irq_busy,      // interrupts taken while a vector instruction was still finishing
   output wire [127:0] c_v [0:31], output wire [31:0] c_vl, c_vtype);          // the vector state now, after the instruction
   wire [31:0] ia, da, dw; wire ien, dre, dwe; wire [3:0] dbe; wire cv, cwe; wire [31:0] cpc, cin, cval; wire [4:0] crd;
   // mem is written with the delay of the reports (below), memc is the memory of the core
@@ -63,4 +64,5 @@ module dut #(parameter bit SECURE = 0, STALL = 0) (
     .dbg_ar_regno(12'd0), .dbg_ar_wdata(32'd0), .dbg_ar_rdata(), .dbg_ar_done());
   for (genvar i = 0; i < 32; i++) assign c_v[i] = {c.u_vec.u_vrf.g_e[3].v[i], c.u_vec.u_vrf.g_e[2].v[i], c.u_vec.u_vrf.g_e[1].v[i], c.u_vec.u_vrf.g_e[0].v[i]};
   assign {c_vtype, c_vl} = vt;
+  always_ff @(posedge clk) c_irq_busy <= rst ? 32'd0 : c_irq_busy + 32'(c.u_core.take_irq && (c.u_vec.m_v || c.u_vec.a_v || c.u_vec.w_we != 4'd0));
 endmodule
