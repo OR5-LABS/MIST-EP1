@@ -4,12 +4,14 @@ lassign $argv mem mhz out dkb
 if {$dkb eq ""} { set dkb 32 }
 set root [file normalize [file join [file dirname [info script]] ..]]
 set rtl  [file normalize $root/../../rtl]
-set cells [file normalize $root/../../shared/three_sipp_esr/rtl]
+set cells [file normalize $root/../../shared/mist_es/rtl]
 file mkdir $out
 file copy -force [file normalize $mem] $out/firmware.mem
 cd $out
-read_verilog -sv [list $cells/three_sipp_esr_pkg.sv $cells/three_sipp_esr_alu.sv $cells/three_sipp_esr_branch.sv $cells/three_sipp_esr_csr.sv $cells/three_sipp_esr_immgen.sv $cells/three_sipp_esr_muldiv.sv $cells/three_sipp_esr_regfile.sv $cells/three_sipp_esr_rvc.sv]
-read_verilog -sv [list $rtl/mist_ep1_vregfile.sv $rtl/mist_ep1_valu.sv $rtl/mist_ep1_core.sv $root/rtl/arty_soc.sv $root/rtl/arty_top.sv]
+set f {}
+foreach m {pkg alu branch csr decode immgen muldiv pmp regfile regfile_ecc rvc core} { lappend f $cells/mist_es_$m.sv }
+read_verilog -sv $f
+read_verilog -sv [list $rtl/mist_ep1_vregfile.sv $rtl/mist_ep1_vec.sv $rtl/mist_ep1_core.sv $root/rtl/arty_soc.sv $root/rtl/arty_top.sv]
 read_xdc $root/rtl/arty_a7_100t.xdc
 read_mem firmware.mem
 synth_design -top arty_top -part xc7a100tcsg324-1 -include_dirs [list $cells $rtl] -generic CLK_MHZ=$mhz -generic DRAM_KB=$dkb

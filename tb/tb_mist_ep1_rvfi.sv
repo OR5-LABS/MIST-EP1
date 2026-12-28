@@ -74,7 +74,7 @@ module tb_mist_ep1_rvfi;
       end
 
       // (d) rvfi_insn matches the word at rvfi_pc_rdata (uncompressed RV32 only)
-      if (!dut.u_core.instr_c) begin
+      if (dut.u_core.u_core.instr_len == 3'd4) begin
         if (dut.u_core.rvfi_insn !== dut.imem[dut.u_core.rvfi_pc_rdata[31:2]]) begin
           $display("[RVFI] FAIL: insn=%08x != imem[pc=%08x]=%08x (order %0d)",
                    dut.u_core.rvfi_insn, dut.u_core.rvfi_pc_rdata,

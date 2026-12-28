@@ -1,11 +1,11 @@
 // ============================================================================
-// mist_ep1_soc.sv — Minimal SoC wrapper for the multi-cycle MIST-ES core.
+// mist_ep1_soc.sv — Minimal SoC for MIST-EP1.
 // Address map matches the family: IMEM @0, tohost @0x2000_0000, DRAM @0x8000_0000.
 // ============================================================================
-`include "three_sipp_esr_pkg.sv"
+`include "mist_es_pkg.sv"
 
 module mist_ep1_soc
-  import three_sipp_esr_pkg::*;
+  import mist_es_pkg::*;
 #(
   parameter int unsigned IMEM_WORDS = 8192,
   parameter int unsigned DRAM_WORDS = 8192,
@@ -33,29 +33,32 @@ module mist_ep1_soc
 
   logic [XLEN-1:0] imem_addr, imem_rdata;
   logic [XLEN-1:0] dmem_addr, dmem_wdata, dmem_rdata;
-  logic            dmem_re, dmem_we;
+  logic            imem_en, dmem_re, dmem_we;
   logic [3:0]      dmem_be;
 
   mist_ep1_core #(.RESET_PC(RESET_PC)) u_core (
     .clk(clk), .rst(rst),
-    .imem_addr(imem_addr), .imem_rdata(imem_rdata),
+    .imem_addr(imem_addr), .imem_en(imem_en), .imem_rdata(imem_rdata),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),
     .dmem_be(dmem_be), .dmem_wdata(dmem_wdata), .dmem_rdata(dmem_rdata),
     .retire_valid(retire_valid), .retire_pc(retire_pc),
     .retire_instr(retire_instr), .retire_rd_we(retire_rd_we),
-    .retire_rd(retire_rd), .retire_rd_val(retire_rd_val)
+    .retire_rd(retire_rd), .retire_rd_val(retire_rd_val),
+    .irq_timer(1'b0), .irq_soft(1'b0), .irq_ext(1'b0), .mem_stall(1'b0),
+    .dbg_haltreq(1'b0), .dbg_resumereq(1'b0), .dbg_halted(), .dbg_ar_valid(1'b0), .dbg_ar_write(1'b0), .dbg_ar_csr(1'b0),
+    .dbg_ar_regno(12'd0), .dbg_ar_wdata(32'd0), .dbg_ar_rdata(), .dbg_ar_done()
   );
 
   wire [$clog2(IMEM_WORDS)-1:0] imem_idx = imem_addr[$clog2(IMEM_WORDS)+1:2];
-  assign imem_rdata = imem[imem_idx];
+  always_ff @(posedge clk) if (imem_en) imem_rdata <= imem[imem_idx];     // synchronous read
 
   wire in_dram = (dmem_addr >= DRAM_BASE) && (dmem_addr < DRAM_BASE + DRAM_WORDS*4);
   wire [$clog2(DRAM_WORDS)-1:0] dram_idx =
         dmem_addr[$clog2(DRAM_WORDS)+1:2] - DRAM_BASE[$clog2(DRAM_WORDS)+1:2];
   wire in_imem = (dmem_addr < IMEM_WORDS*4);
   wire [$clog2(IMEM_WORDS)-1:0] imem_didx = dmem_addr[$clog2(IMEM_WORDS)+1:2];
-  assign dmem_rdata = in_dram ? dram[dram_idx] :
-                      in_imem ? imem[imem_didx] : 32'h0;
+  always_ff @(posedge clk)
+    if (dmem_re) dmem_rdata <= in_dram ? dram[dram_idx] : in_imem ? imem[imem_didx] : 32'h0;
 
   logic            tohost_we_r;
   logic [XLEN-1:0] tohost_r;

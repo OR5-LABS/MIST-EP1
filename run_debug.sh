@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # run_debug.sh — build & run the RISC-V Debug-Module testbench for MIST-EP1.
-# Requires -DRISCV_DEBUG so the DM ports + halt/abstract/resume logic are present.
 #   ./run_debug.sh          # main self-check (expect  DEBUG: PASS)
 #   ./run_debug.sh neg      # negative control  (expect DEBUG: FAIL)
 #
@@ -10,30 +9,24 @@
 # control passes only when the check it breaks is actually caught.
 set -euo pipefail
 cd "$(dirname "$0")"
-IVL="${IVERILOG:-iverilog}"; VVP="${VVP:-vvp}"
-G=shared/three_sipp_esr/rtl
+VERILATOR="${VERILATOR:-verilator}"; source rtl/files.sh
 mkdir -p sim
 
-echo "Compiling (RISCV_DEBUG)..."
-"$IVL" -g2012 -DRISCV_DEBUG -I "$G" -I rtl -o sim/tb_mist_ep1_debug \
-  "$G/three_sipp_esr_pkg.sv" "$G/three_sipp_esr_alu.sv" "$G/three_sipp_esr_regfile.sv" \
-  "$G/three_sipp_esr_muldiv.sv" "$G/three_sipp_esr_csr.sv" "$G/three_sipp_esr_rvc.sv" \
-  "$G/three_sipp_esr_immgen.sv" "$G/three_sipp_esr_branch.sv" \
-  rtl/mist_ep1_vregfile.sv rtl/mist_ep1_valu.sv rtl/mist_ep1_core.sv \
-  tb/tb_mist_ep1_debug.sv
+$VERILATOR --binary --timing -j 2 -fno-life -Wno-fatal -Wno-lint -I$K --top-module tb_mist_ep1_debug --Mdir sim/debug_obj -o ../tb_mist_ep1_debug \
+  $F tb/tb_mist_ep1_debug.sv > sim/debug_build.log 2>&1 || { tail -20 sim/debug_build.log; exit 1; }
 
 if [[ "${1:-}" == "neg" ]]; then
   echo "== NEGATIVE CONTROL (expect DEBUG: FAIL) =="
   want='^DEBUG: FAIL'; bad='^DEBUG: PASS'; label="debug negative control"
-  args=(sim/tb_mist_ep1_debug +NEG=1)
+  args=(./sim/tb_mist_ep1_debug +NEG=1)
 else
   echo "== Debug-Module self-check (expect DEBUG: PASS) =="
   want='^DEBUG: PASS'; bad='^DEBUG: FAIL'; label="debug self-check"
-  args=(sim/tb_mist_ep1_debug)
+  args=(./sim/tb_mist_ep1_debug)
 fi
 
 set +e
-out="$("$VVP" "${args[@]}" 2>&1)"; rc=$?
+out="$("${args[@]}" 2>&1)"; rc=$?
 set -e
 printf '%s\n' "$out"
 if [ "$rc" -ne 0 ]; then

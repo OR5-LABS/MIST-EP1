@@ -1,7 +1,6 @@
 // ============================================================================
 // tb_mist_ep1_debug.sv — self-checking RISC-V Debug-Module testbench for the
-// multi-cycle MIST-EP1 (RV32IMAC + vector) core.  Build with -DRISCV_DEBUG:
-//   iverilog -g2012 -DRISCV_DEBUG ... tb/tb_mist_ep1_debug.sv
+// multi-cycle MIST-EP1 (RV32IMAC + vector) core.  See run_debug.sh.
 //   vvp sim/tb_mist_ep1_debug            (add +NEG=1 for the negative control)
 //
 // MIST-EP1 exposes a DIRECT Debug-Module abstract interface (dbg_haltreq /
@@ -44,7 +43,7 @@ module tb_mist_ep1_debug;
   // ---- core <-> memory nets ------------------------------------------------
   logic [31:0] imem_addr, imem_rdata;
   logic [31:0] dmem_addr, dmem_wdata, dmem_rdata;
-  logic        dmem_re, dmem_we;
+  logic        imem_en, dmem_re, dmem_we;
   logic [3:0]  dmem_be;
   logic        rv; logic [31:0] rpc, rins, rval; logic rwe; logic [4:0] rrd;
 
@@ -57,7 +56,8 @@ module tb_mist_ep1_debug;
 
   mist_ep1_core dut (
     .clk(clk), .rst(rst),
-    .imem_addr(imem_addr), .imem_rdata(imem_rdata),
+    .imem_addr(imem_addr), .imem_en(imem_en), .imem_rdata(imem_rdata),
+    .irq_timer(1'b0), .irq_soft(1'b0), .irq_ext(1'b0), .mem_stall(1'b0),
     .dmem_addr(dmem_addr), .dmem_re(dmem_re), .dmem_we(dmem_we),
     .dmem_be(dmem_be), .dmem_wdata(dmem_wdata), .dmem_rdata(dmem_rdata),
     .retire_valid(rv), .retire_pc(rpc), .retire_instr(rins),
@@ -70,15 +70,15 @@ module tb_mist_ep1_debug;
     .dbg_ar_done(dbg_ar_done)
   );
 
-  // imem read (combinational, word-aligned)
-  assign imem_rdata = imem[imem_addr[$clog2(IMEM_WORDS)+1:2]];
+  // imem read (synchronous, word-aligned)
+  always_ff @(posedge clk) if (imem_en) imem_rdata <= imem[imem_addr[$clog2(IMEM_WORDS)+1:2]];
 
-  // dmem read (combinational): DRAM window, else IMEM window
+  // dmem read (synchronous): DRAM window, else IMEM window
   wire in_dram = (dmem_addr >= DRAM_BASE) && (dmem_addr < DRAM_BASE + DRAM_WORDS*4);
   wire [$clog2(DRAM_WORDS)-1:0] dram_idx =
         dmem_addr[$clog2(DRAM_WORDS)+1:2] - DRAM_BASE[$clog2(DRAM_WORDS)+1:2];
   wire in_imem = (dmem_addr < IMEM_WORDS*4);
-  assign dmem_rdata = in_dram ? dram[dram_idx] :
+  always_ff @(posedge clk) if (dmem_re) dmem_rdata <= in_dram ? dram[dram_idx] :
                       in_imem ? imem[dmem_addr[$clog2(IMEM_WORDS)+1:2]] : 32'h0;
 
   // dmem write (synchronous, byte-masked into DRAM)
