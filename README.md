@@ -45,7 +45,7 @@ A compact **RV32IMAC** core with a vector unit, for linear algebra, signal proce
 
 ## Performance
 
-Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining. Both are scalar programs and do not use the vector unit.
+Measured before the vector instructions `vadd.vx`, `vsub`, `vminu.vv`, `vmul.vx`, `vmulhu.vx` and `vnmsac.vx` were added, on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining. Both are scalar programs and do not use the vector unit.
 
 | Benchmark | 40 MHz |
 | :--- | :---: |
@@ -58,7 +58,7 @@ Board logs and the steps to reproduce the scores: [fpga/arty_bench/](fpga/arty_b
 
 ## FPGA Implementation
 
-Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
+Without the instructions named above. Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
 
 | | |
 | :--- | :---: |
@@ -123,7 +123,8 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 | :--- | :--- |
 | `vsetvli`, `vsetivli`, `vsetvl` | Any other element width or `LMUL` sets `vill`, and `vl` = 0 |
 | `vle32.v`, `vse32.v` | Unit-stride, may be masked; the address must be a multiple of 4 |
-| `vadd.vv`, `vmul.vv`, `vmacc.vv`, `vmseq.vv` | May be masked |
+| `vadd.vv`, `vadd.vx`, `vsub.vv`, `vsub.vx`, `vminu.vv`, `vmseq.vv` | May be masked |
+| `vmul.vv`, `vmul.vx`, `vmulhu.vx`, `vmacc.vv`, `vnmsac.vx` | May be masked. One multiplier per lane serves all of them |
 | `vmerge.vvm`, `vmerge.vxm`, `vmv.v.v`, `vmv.v.x`, `vmv.x.s` | |
 | CSRs `vl`, `vtype`, `vlenb`, `vstart`, `vcsr`, `vxrm`, `vxsat` | `vstart` is always 0; the last three are storage only, for system software |
 

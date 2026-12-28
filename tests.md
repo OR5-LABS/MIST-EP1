@@ -1,7 +1,8 @@
 # Verification and test report: MIST-EP1
 
 MIST-EP1 is a multi-cycle RV32IMAC core with Zicsr, Zifencei and Zicntr, machine mode only, with a subset of
-the RVV 1.0 vector instructions and custom SIMD instructions. All results below belong to RTL commit `a77b0ab`.
+the RVV 1.0 vector instructions and custom SIMD instructions. All results below belong to RTL commit `0d432f7`,
+except the FPGA results, which belong to `a77b0ab` and do not include the seven vector instructions added since.
 Simulators: Verilator 5.036 and Icarus Verilog 12.
 
 ## 1. Summary
@@ -41,6 +42,7 @@ Simulators: Verilator 5.036 and Icarus Verilog 12.
 | 10 | The custom instructions reach all 32 registers |
 | 11 | Reserved scalar encodings, unknown CSRs and misaligned atomics trap |
 | 12 | With `mstatus.VS` = 0 vector instructions and CSRs trap |
+| 13 | Subtraction, unsigned minimum, high half of a product, multiply-subtract, and a scalar first operand |
 
 ## 3. Comparison with Spike
 
@@ -52,13 +54,13 @@ vector settings that neither supports.
 | | |
 | :--- | ---: |
 | Instructions | 4,000,000 |
-| Traps | 200,070 |
-| `vsetvli`, `vsetivli`, `vsetvl` | 57,267 |
-| Other vector instructions | 196,090 |
-| of these masked / with `vl` = 0 / trapped | 30,791 / 13,863 / 93,941 |
+| Traps | 199,996 |
+| `vsetvli`, `vsetivli`, `vsetvl` | 57,288 |
+| Other vector instructions | 196,180 |
+| of these masked / with `vl` = 0 / trapped | 30,783 / 14,205 / 93,827 |
 | Differences | 0 |
 
-Nine bugs planted in copies of the vector unit were all found.
+Nine bugs planted in copies of the vector unit at `a77b0ab`, and eight in the instructions added since, were all found.
 
 ## 4. RISC-V architecture tests
 
