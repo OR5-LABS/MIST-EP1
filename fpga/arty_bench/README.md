@@ -24,13 +24,13 @@ Only `sw/coremark/port/` is ours. CoreMark is (c) EEMBC; see [LICENSE.md](sw/cor
 ## 32-bit NTT
 
 `-b ntt` runs the 32-bit negacyclic NTT of the HERV library (q = 1073479681) and compares every result with a plain
-transform computed on the board. Measured at 40 MHz, code and data in block RAM, GCC 14.2.0, RTL `0d432f7`, in cycles:
+transform computed on the board. Measured at 40 MHz, code and data in block RAM, GCC 14.2.0, RTL `e31a9f1`, in cycles:
 
 | n | Forward, scalar | Forward, vector | Inverse, scalar | Inverse, vector |
 | ---: | ---: | ---: | ---: | ---: |
-| 256 | 44,314 | 24,290 | 42,598 | 22,046 |
-| 1024 | 212,489 | 102,767 | 205,172 | 93,944 |
-| 4096 | 992,600 | 435,086 (2.28x) | 958,734 | 399,952 (2.40x) |
+| 256 | 43,660 | 8,288 | 42,623 | 8,137 |
+| 1024 | 209,166 | 38,391 | 204,892 | 38,166 |
+| 4096 | 977,008 | 177,025 (5.52x) | 956,421 | 176,539 (5.42x) |
 
-The core with these vector instructions takes 11,351 LUTs and 52 DSP blocks and meets 40 MHz with 0.526 ns to spare.
+The core takes 11,210 LUTs and 52 DSP blocks and meets 40 MHz with 0.130 ns to spare.
 Logs: `results/ntt_40MHz.uart.txt`, `results/implementation_ntt_40MHz.txt`.

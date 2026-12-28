@@ -1,20 +1,18 @@
-     0.000  Iteration 1
-    17.087  
-    17.087  HERV 32-bit NTT on MIST-EP1, q = 1073479681, 40 MHz
-    17.087       n  code    direction  cycles   instr.  direction  cycles   instr.
-    17.103      64  scalar  forward      8975     3682  inverse      8572     3384  wrong 0
-    17.103      64  vector  forward      5805     2306  inverse      5182     2007  wrong 0
-    17.119     128  scalar  forward     20385     8326  inverse     19890     7837  wrong 0
-    17.135     128  vector  forward     12067     4680  inverse     10916     4132  wrong 0
-    17.151     256  scalar  forward     44314    18039  inverse     42598    16700  wrong 0
-    17.167     256  vector  forward     24290     9372  inverse     22046     8304  wrong 0
-    17.215     512  scalar  forward     98824    40153  inverse     96512    37843  wrong 0
-    17.231     512  vector  forward     50812    19220  inverse     46284    17067  wrong 0
-    17.312    1024  scalar  forward    212489    86190  inverse    205172    80226  wrong 0
-    17.327    1024  vector  forward    102767    38754  inverse     93944    34564  wrong 0
-    17.503    2048  scalar  forward    466351   188972  inverse    455642   178239  wrong 0
-    17.535    2048  vector  forward    215035    79699  inverse    197024    71140  wrong 0
-    17.903    4096  scalar  forward    992600   401749  inverse    958734   374062  wrong 0
-    17.967    4096  vector  forward    435086   160881  inverse    399952   144207  wrong 0
-    17.983  Correct operation validated
-    17.983  NTT done
+    15.360  HERV 32-bit NTT on MIST-EP1, q = 1073479681, 40 MHz
+    15.376       n  code    direction  cycles   instr.  direction  cycles   instr.
+    15.376      64  scalar  forward      8878     3635  inverse      8614     3421  wrong 0
+    15.392      64  vector  forward      2523      830  inverse      2375      770  wrong 0
+    15.408     128  scalar  forward     20142     8211  inverse     19927     7903  wrong 0
+    15.408     128  vector  forward      4097     1133  inverse      3991     1097  wrong 0
+    15.440     256  scalar  forward     43660    17728  inverse     42623    16808  wrong 0
+    15.440     256  vector  forward      8288     2252  inverse      8137     2204  wrong 0
+    15.488     512  scalar  forward     97448    39502  inverse     96404    38044  wrong 0
+    15.504     512  vector  forward     18704     4935  inverse     18460     4863  wrong 0
+    15.584    1024  scalar  forward    209166    84607  inverse    204892    80597  wrong 0
+    15.600    1024  vector  forward     38391    10111  inverse     38166    10091  wrong 0
+    15.792    2048  scalar  forward    459618   185769  inverse    454525   178959  wrong 0
+    15.808    2048  vector  forward     86138    22350  inverse     85377    22148  wrong 0
+    16.176    4096  scalar  forward    977008   394286  inverse    956421   375464  wrong 0
+    16.224    4096  vector  forward    177025    46058  inverse    176539    46164  wrong 0
+    16.240  Correct operation validated
+    16.240  NTT done
