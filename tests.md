@@ -37,13 +37,14 @@ Simulator: Verilator 5.036.
 | 6 | Masked loads and stores change active elements only |
 | 7 | Merges and moves |
 | 8 | Vector and custom instructions that do not exist trap |
-| 9 | Misaligned vector accesses trap and change nothing |
+| 9 | Misaligned vector accesses trap with the address in `mtval` and change nothing |
 | 10 | The custom instructions reach all 32 registers |
 | 11 | Reserved scalar encodings, unknown CSRs and misaligned atomics trap |
 | 12 | With `mstatus.VS` = 0 vector instructions and CSRs trap |
 | 13 | Subtraction, unsigned minimum, high half of a product, multiply-subtract, and a scalar first operand |
 | 14 | Strided loads and stores: forward, backward, stride 0, masked, `LMUL` = 2 |
 | 15 | An instruction directly after one with `LMUL` = 2 uses its last result, also as a mask |
+| 16 | An instruction that changes the vector state sets `mstatus.VS` to Dirty, and `SD` |
 
 ## 3. Comparison with Spike
 

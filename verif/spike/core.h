@@ -19,7 +19,7 @@ static void core_features(Feat &F) {
 // state that differs after a CSR write: the reason if the specification allows it, else null
 static const char *accept(int csr, u32 d, u32 s, u32 written, Ref &r) {
   if (csr == 0x305 && written == 0x305 && (s & 3) == 1 && d == (s & ~3u)) return "mtvec.MODE is WARL: this core has direct mode only";
-  if (csr == 0x300 && !((d ^ s) & ~0x80000600u) && (d & 0x600) && (s & 0x600)) return "mstatus.VS: Dirty may be set more often than necessary";
+  if (csr == 0x300 && !((d ^ s) & ~0x80000600u) && (d & 0x600) == 0x600 && (s & 0x600)) return "mstatus.VS: Dirty may be set more often than necessary";
   u32 q = r.word(r.csr(0x341));                 // the instruction that trapped
   if (csr == 0x342 && (q & 0x7f) == 0x2f && ((d == 6 && s == 7) || (d == 4 && s == 5)) && (r.csr(0x343) & 3)) return "misaligned LR/SC/AMO: misaligned exception instead of access fault (A extension allows both)";
   if (csr == 0x343 && s && r.csr(0x342) == 2 && d == 0) return "mtval = 0 for an illegal instruction (allowed)";

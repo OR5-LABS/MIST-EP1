@@ -179,6 +179,18 @@ _start:
     vadd.vv v6, v4, v4, v0.t
     VS4  4, 6, 22, OLD, 26, OLD
     VS4  4, 7, 30, OLD, 34, OLD
+    li   t0, 0xA5                 // a mask with different bits for the second register of the group
+    sw   t0, 0x1F0(s1)
+    sw   x0, 0x1F4(s1)
+    sw   x0, 0x1F8(s1)
+    sw   x0, 0x1FC(s1)
+    vsetivli x0, 8, e32, m2, tu, mu
+    INIT
+    VL4  0, M + 0x1F0
+    vadd.vv v6, v4, v4, v0.t
+    VS4  4, 6, 22, OLD, 26, OLD
+    VS4  4, 7, OLD, 32, OLD, 36
+    vsetivli x0, 7, e32, m2, tu, mu
     TRAPS 4, 2, "vadd.vv v5, v4, v4"
     TRAPS 4, 2, "vadd.vv v6, v1, v4"
     TRAPS 4, 2, "vle32.v v7, (s1)"
@@ -255,7 +267,11 @@ _start:
     // 9: misaligned vector accesses trap and access nothing
     addi a1, s1, 2
     TRAPS 9, 4, "vle32.v v6, (a1)"
+    CHECK 9, s7, M + 2                        // mtval: the address
+    addi a1, s1, 6
     TRAPS 9, 6, "vse32.v v1, (a1)"
+    CHECK 9, s7, M + 6
+    addi a1, s1, 2
     TRAPS 9, 4, ".insn r 0x0B, 4, 0, x6, a1, x0"
     TRAPS 9, 6, ".insn r 0x0B, 5, 0, x0, a1, x1"
     VS4  9, 6, OLD, OLD, OLD, OLD
@@ -380,6 +396,33 @@ _start:
     TRAPS 12, 2, "csrr a0, vl"
     csrs mstatus, t0
 
+    // 16: an instruction that changes the vector state sets mstatus.VS to Dirty, and SD
+.macro DIRTY code
+    li   t0, 0x600
+    csrc mstatus, t0
+    li   t0, 0x200                // Initial
+    csrs mstatus, t0
+    li   t1, 0x80000600
+    csrr t2, mstatus
+    and  t2, t2, t1
+    CHECK 16, t2, 0x200
+    \code
+    csrr t2, mstatus
+    and  t2, t2, t1
+    CHECK 16, t2, 0x80000600
+.endm
+    DIRTY "vsetivli x0, 4, e32, m1, ta, ma"
+    DIRTY "vadd.vv v6, v1, v2"
+    DIRTY "vmseq.vv v6, v1, v2"
+    DIRTY "vmv.v.x v6, a0"
+    DIRTY "vle32.v v6, (s1)"
+    DIRTY "vlse32.v v6, (s1), x0"
+    DIRTY "csrwi vxrm, 1"
+#ifndef REFERENCE
+    DIRTY ".insn r 0x0B, 0, 0, x6, x1, x2"      // VADD
+    DIRTY ".insn r 0x0B, 4, 0, x6, s1, x0"      // VLOAD
+#endif
+
 #ifdef REFERENCE
     li   t0, 0x80030000
     sw   s11, 0(t0)
@@ -397,6 +440,7 @@ _start:
 trap:
     addi s5, s5, 1
     csrr s6, mcause
+    csrr s7, mtval
     csrr t6, mepc
     addi t6, t6, 4
     csrw mepc, t6
