@@ -1,18 +1,17 @@
 # Verification and test report: MIST-EP1
 
 MIST-EP1 is a multi-cycle RV32IMAC core with Zicsr, Zifencei and Zicntr, machine mode only, with a subset of
-the RVV 1.0 vector instructions and custom SIMD instructions. All results below belong to RTL commit `e31a9f1`,
-except the FPGA results, which belong to `a77b0ab` and do not include the ten vector instructions added since.
-Simulators: Verilator 5.036 and Icarus Verilog 12.
+the RVV 1.0 vector instructions and custom SIMD instructions. All results below belong to RTL commit `dfe4559`.
+Simulator: Verilator 5.036.
 
 ## 1. Summary
 
 | Method | Result |
 | :--- | :--- |
-| Random programs compared with Spike, vector instructions included | 4,000,000 instructions, 0 differences |
+| Random programs compared with Spike, vector instructions and interrupts included | 8,000,000 instructions, 0 differences |
 | RISC-V architecture tests (`riscv-arch-test` `ff048d2`, Sail 0.17.1 reference), without the six `Sm_V` tests | **145 / 145** |
 | Upstream `riscv-tests` (`d11abcf`) | 76 / 78 |
-| Custom SIMD operations against a reference | 2,040,000 results, 0 wrong |
+| Custom SIMD operations against a reference | 1,020,000 results, 0 wrong |
 | Repository regression (`run_tests.sh`) | 4 / 4 scripts |
 
 ## 2. Repository regression
@@ -44,6 +43,7 @@ Simulators: Verilator 5.036 and Icarus Verilog 12.
 | 12 | With `mstatus.VS` = 0 vector instructions and CSRs trap |
 | 13 | Subtraction, unsigned minimum, high half of a product, multiply-subtract, and a scalar first operand |
 | 14 | Strided loads and stores: forward, backward, stride 0, masked, `LMUL` = 2 |
+| 15 | An instruction directly after one with `LMUL` = 2 uses its last result, also as a mask |
 
 ## 3. Comparison with Spike
 
@@ -54,20 +54,23 @@ vector settings that neither supports.
 
 | | |
 | :--- | ---: |
-| Instructions | 4,000,000 |
-| Traps | 197,575 |
-| `vsetvli`, `vsetivli`, `vsetvl` | 52,339 |
-| Other vector instructions | 201,363 |
-| of these masked / with `vl` = 0 / trapped | 31,504 / 17,179 / 95,814 |
+| Instructions, half of them with wait states on both memory ports | 8,000,000 |
+| Traps | 316,512 |
+| Interrupts | 528,662 |
+| `vsetvli`, `vsetivli`, `vsetvl` | 83,295 |
+| Other vector instructions | 321,468 |
+| of these masked / with `vl` = 0 / trapped | 50,284 / 25,611 / 153,994 |
+| Interrupts taken while vector arithmetic finishes in the background | 3,157 |
 | Differences | 0 |
 
-Nine bugs planted in copies of the vector unit at `a77b0ab`, and fifteen in the instructions added since, were all found.
+@@PLANT@@
 
 ## 4. RISC-V architecture tests
 
 Every test compares its results with values computed by the Sail RISC-V model. The six
-`Sm_V` tests are left out: they need a writable `vstart` and the element widths and `LMUL` values of the complete vector
-extension. The core has no interrupt inputs; the interrupt tests check that nothing is ever pending or enabled.
+`Sm_V` tests are not counted: they are for the complete vector extension. One of them passes; the other five need a writable
+`vstart` or element widths and `LMUL` values that the core does not have. The interrupt tests use the timer, software
+and external interrupt inputs.
 
 | Group | Passed |
 | :--- | :---: |
@@ -92,23 +95,23 @@ extension. The core has no interrupt inputs; the interrupt tests check that noth
 
 ## 6. Benchmarks and FPGA implementation
 
-Digilent Arty A7-100T, 40 MHz, code and data in block RAM. Each run is timed by the cycle counter of the SoC and by the PC
+Digilent Arty A7-100T, 100 MHz, code and data in block RAM. Each run is timed by the cycle counter of the SoC and by the PC
 that receives the report. Both programs are scalar.
 
 | | CoreMark | Dhrystone 2.1 |
 | :--- | :---: | :---: |
-| Score | **1.842 CoreMark/MHz** | **0.752 DMIPS/MHz** |
-| Iterations | 2,000 | 500,000 |
-| Cycles | 1,085,547,423 | 378,000,039 |
-| Time from the cycle counter | 27.14 s | 9.45 s |
-| Time measured by the PC | 27.14 s | 9.46 s |
+| Score | **184.2 CoreMark**, 1.842 per MHz | **75.1 DMIPS**, 0.751 per MHz |
+| Iterations | 5,000 | 500,000 |
+| Cycles | 2,713,867,761 | 378,500,039 |
+| Time from the cycle counter | 27.14 s | 3.79 s |
+| Time measured by the PC | 27.14 s | 3.79 s |
 | Result check | Checksums correct | Correct |
 
-AMD Vivado 2023.2, benchmark SoC after place and route: setup slack +0.707 ns, hold slack +0.131 ns. The core alone uses
-10,463 LUTs (44 of them as memory), 4,943 registers and 48 DSP blocks. Logs and reports:
+AMD Vivado 2023.2, benchmark SoC after place and route: setup slack +0.448 ns, hold slack +0.086 ns. The core alone uses
+5,183 LUTs (308 of them as memory), 2,336 registers and 20 DSP blocks. Logs and reports:
 [fpga/arty_bench/results/](fpga/arty_bench/results/).
 
 ## 7. Reproducing the results
 
-`./run_tests.sh` runs section 2; it needs Verilator, Icarus Verilog and a RISC-V GCC with `zve32x`. Architecture tests and the
+`./run_tests.sh` runs section 2; it needs Verilator and a RISC-V GCC with `zve32x`. Architecture tests and the
 comparison with Spike: [verif/README.md](verif/README.md). Benchmarks: [fpga/arty_bench/](fpga/arty_bench/).

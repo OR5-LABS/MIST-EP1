@@ -24,13 +24,14 @@ A compact **RV32IMAC** core with a vector unit, for linear algebra, signal proce
 | | |
 | :--- | :--- |
 | **ISA** | `RV32IMAC_Zicsr_Zifencei_Zicntr`, a subset of the vector extension, and custom SIMD instructions |
-| **Microarchitecture** | Multi-cycle FSM, non-pipelined, deterministic |
+| **Microarchitecture** | Multi-cycle scalar core; the vector unit finishes arithmetic in the background, one new vector instruction every 4 cycles |
 | **Vector Engine** | 4-lane × 32-bit (128-bit) integer SIMD datapath |
 | **Vector Registers** | 32 × 128-bit vector register file |
 | **Vector Instructions** | RVV 1.0 subset and SIMD instructions in the custom-0 opcode (`0x0B`) |
 | **Privilege Modes** | Machine (M) |
-| **Bus Interfaces** | Separate instruction and data ports, read data in the same cycle; no interrupt inputs |
-| **Debug** | Simple debug port (`-DRISCV_DEBUG`): halt, resume, register and CSR access |
+| **Bus Interfaces** | Separate instruction and data ports for synchronous memories, with a wait input |
+| **Interrupts** | Machine timer, software and external |
+| **Debug** | Debug port: halt, resume, single step, register and CSR access |
 | **Target FPGA** | Digilent Arty A7-100T |
 
 ---
@@ -43,14 +44,12 @@ A compact **RV32IMAC** core with a vector unit, for linear algebra, signal proce
 
 ---
 
-## Performance
+Measured on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining. Both are scalar programs and do not use the vector unit.
 
-Measured before the vector instructions `vadd.vx`, `vsub`, `vminu.vv`, `vmul.vx`, `vmulhu`, `vnmsac.vx`, `vlse32.v` and `vsse32.v` were added, on a Digilent Arty A7-100T, code and data in on-chip block RAM, GCC 14.2.0. CoreMark uses the unmodified EEMBC sources and runs for more than 10 seconds; Dhrystone is built without inlining. Both are scalar programs and do not use the vector unit.
-
-| Benchmark | 40 MHz |
+| Benchmark | 100 MHz |
 | :--- | :---: |
-| CoreMark, `rv32im` | **1.842 CoreMark/MHz**, 73.7 CoreMark |
-| Dhrystone 2.1 | **0.752 DMIPS/MHz**, 30.1 DMIPS |
+| CoreMark, `rv32im` | **184.2 CoreMark**, 1.842 CoreMark/MHz |
+| Dhrystone 2.1 | **75.1 DMIPS**, 0.751 DMIPS/MHz |
 
 Board logs and the steps to reproduce the scores: [fpga/arty_bench/](fpga/arty_bench/).
 
@@ -58,14 +57,14 @@ Board logs and the steps to reproduce the scores: [fpga/arty_bench/](fpga/arty_b
 
 ## FPGA Implementation
 
-Without the instructions named above. Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
+Core only, placed and routed with AMD Vivado 2023.2 for the Artix-7 `xc7a100tcsg324-1` (slowest speed grade).
 
 | | |
 | :--- | :---: |
-| Clock (timing met) | 40 MHz |
-| LUTs | 10,463 |
-| Registers | 4,943 |
-| DSP blocks | 48 |
+| Clock (timing met) | 100 MHz |
+| LUTs | 5,183, of these 308 as memory |
+| Registers | 2,336 |
+| DSP blocks | 20 |
 | Block RAM | 0 |
 
 ---
@@ -75,9 +74,9 @@ Without the instructions named above. Core only, placed and routed with AMD Viva
 | Method | Result |
 | :--- | :--- |
 | RISC-V architecture tests (`riscv-arch-test`, Sail reference), without the six vector CSR tests | **145 / 145** |
-| Random programs with vector instructions compared with Spike | 4,000,000 instructions, 0 differences |
+| Random programs with vector instructions and interrupts compared with Spike | 8,000,000 instructions, 0 differences |
 | Upstream `riscv-tests` for RV32IMAC and machine mode | 76 / 78; the others test triggers and memory protection |
-| Custom SIMD operations against a reference | 2,040,000 results, 0 wrong |
+| Custom SIMD operations against a reference | 1,020,000 results, 0 wrong |
 
 Details: [tests.md](tests.md).
 
@@ -88,8 +87,7 @@ Details: [tests.md](tests.md).
 | Tool | Version | Purpose |
 | :--- | :--- | :--- |
 | **Verilator** | 5.018 or later | Cycle-accurate RTL simulation |
-| **Icarus Verilog** | 12.0 or later | RVFI check, co-simulation |
-| **Python** | 3.10 or later | Test-program builders and co-simulation |
+| **Python** | 3.10 or later | Test-program builders |
 | **RISC-V GCC** | 13.0 or later (`riscv-none-elf-*` or `riscv64-unknown-elf-*`) | Compiling test programs; needs vector support (`zve32x`) |
 
 Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
@@ -101,7 +99,6 @@ Set `RISCV_TC=/path/to/toolchain/bin` to point at a non-`PATH` toolchain.
 ```bash
 ./build.sh sim        # scalar smoke, vector smoke, and RVV 1.0 tests
 ./build.sh rvfi       # RVFI self-check (use 'neg' for negative control)
-./build.sh cosim      # co-simulate scalar instructions against golden ISA model
 ./build.sh clean      # remove build and simulation artifacts
 ./run_vector.sh       # RVV rules, traps, custom SIMD operations
 ./run_debug.sh        # debug port test
@@ -167,11 +164,11 @@ codes are illegal. The address of `VLOAD` and `VSTORE` must be a multiple of 4.
 ```
 MIST-EP1/
 ├── rtl/
-│   ├── mist_ep1_core.sv        multi-cycle RV32IMAC datapath & control FSM
+│   ├── mist_ep1_core.sv        scalar core and vector unit, connected
+│   ├── mist_ep1_vec.sv         vector unit: RVV subset and custom SIMD instructions
 │   ├── mist_ep1_soc.sv         minimal SoC wrapper (IMEM, DRAM, tohost)
-│   ├── mist_ep1_valu.sv        4-lane SIMD ALU + dot-product reduction
 │   └── mist_ep1_vregfile.sv    32 × 128-bit vector register file
-├── shared/                     shared leaf cells (ALU, RegFile, CSR, MulDiv, RVC, ImmGen, Branch)
+├── shared/                     the MIST-ES scalar core with atomics and an interface for the vector unit
 ├── tb/                         testbenches
 ├── tests/                      regression test baseline (expected.txt)
 ├── programs/                   directed scalar & vector test generators

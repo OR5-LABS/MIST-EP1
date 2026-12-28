@@ -9,7 +9,7 @@ Results are in `results/`, with the commit they belong to.
 | `tb/` | The core with a 16 MB RAM and test devices, an ELF loader and an instruction trace |
 | `act/mkconfig.py` | Describes the core to the test suite: the list of its architectural choices |
 | `act/run.sh` | Runs every compiled test and counts the results; `SKIP` is a pattern of tests to leave out |
-| `spike/` | Random programs on the core and on Spike, compared after every instruction |
+| `spike/` | Random programs with interrupts on the core and on Spike, compared after every instruction, with and without wait states |
 
 The suite itself is not copied here. Needed: riscv-arch-test `ff048d2af0f435591255c37d2cd07a2f4b2b7c26` with its Python
 packages in an active virtual environment, the Sail RISC-V model 0.17.1, GCC 15 and Verilator. `$W` is a work directory on
