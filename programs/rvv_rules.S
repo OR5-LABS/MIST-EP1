@@ -2,7 +2,7 @@
 // instructions. tohost = 1 when all checks pass, else bit n+1 is set for each check n that failed.
     .option norvc
 #ifdef REFERENCE                  // for a reference simulator without the custom instructions, with 256 KB of memory:
-    .equ M, 0x80031000            // checks of them, and of legal RVV instructions that MIST-EP1 does not have, are left out
+    .equ M, 0x80031000            // checks of them, and of other legal RVV instructions, are left out
 #else
     .equ M, 0x80000100            // memory for vectors
 #endif
@@ -131,7 +131,7 @@ _start:
     li   a2, 0xd1
     vsetvl a0, a1, a2
     CHECK 1, a0, 6
-    // 2: a vtype that is not supported sets vill and vl = 0, and vector instructions trap
+    // 2: any other vtype sets vill and vl = 0, and vector instructions trap
 .macro BAD e, m
     li   a1, 4
     vsetvli a0, a1, \e, \m, ta, ma
@@ -240,7 +240,7 @@ _start:
     vmv.x.s a0, v2
     CHECK 7, a0, 5
 #ifndef REFERENCE
-    // 8: instructions that do not exist here trap
+    // 8: all other instructions trap
     INIT
     TRAPS 8, 2, "vrsub.vx v6, v1, a0"
     TRAPS 8, 2, "vminu.vx v6, v1, a0"
@@ -286,7 +286,7 @@ _start:
     VS4  10, 1, 1, 2, 3, 4
     VS4  10, 6, OLD, OLD, OLD, OLD
 #endif
-    // 11: scalar encodings that do not exist trap
+    // 11: undefined scalar encodings trap
     TRAPS 11, 2, ".insn i 0x03, 3, a0, s1, 0"
     TRAPS 11, 2, ".insn s 0x23, 3, a0, 1(s1)"
     TRAPS 11, 2, "csrr a0, 0x5C0"

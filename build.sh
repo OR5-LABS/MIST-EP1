@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# build.sh — build & run MIST-EP1 (RV32IMAC + Vector/SIMD).
+# build.sh — build & run MIST-EP1 (RV32IMAC + RVV subset and custom SIMD).
 #
 #   ./build.sh [sim|rvfi|rvfi neg|clean]
 #
@@ -73,7 +73,7 @@ if ! grep -q '^\[TB\] PASS' sim/smoke.log || grep -qE '^\[TB\] (FAIL|TIMEOUT)|^F
   echo "ERROR: scalar smoke failed"; exit 1
 fi
 
-echo "== Vector smoke (legacy packed-SIMD) =="
+echo "== Vector smoke (custom SIMD instructions) =="
 $SIM_RUNNER +IMEM=programs/build/vsmoke.hex | tee sim/vsmoke.log
 if ! grep -q '^\[TB\] PASS' sim/vsmoke.log || grep -qE '^\[TB\] (FAIL|TIMEOUT)|^FATAL' sim/vsmoke.log; then
   echo "ERROR: vector smoke failed"; exit 1

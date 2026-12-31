@@ -18,7 +18,7 @@ d["description"] = "MIST-EP1: RV32IMAC with a subset of Zve32x (VLEN 128, SEW 32
 # RV32IMAC_Zicsr_Zifencei_Zicntr
 keep = {"I", "M", "Zmmul", "A", "Zaamo", "Zalrsc", "C", "Zca", "Zicsr", "Zifencei", "Zicntr", "Sm"}
 ext = [e for e in d["implemented_extensions"] if e["name"] in keep]
-# Zve32x is declared for mstatus.VS and the vector CSRs; the vector tests are left out, because only a subset exists
+# Zve32x is declared for mstatus.VS and the vector CSRs; the vector tests are for the complete extension and are left out
 ext += [{"name": "Zve32x", "version": "= 1.0.0"}, {"name": "Zvl32b", "version": "= 1.0.0"}, {"name": "Zvl64b", "version": "= 1.0.0"}, {"name": "Zvl128b", "version": "= 1.0.0"}]
 d["implemented_extensions"] = ext
 p = d["params"]

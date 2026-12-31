@@ -41,7 +41,7 @@ struct Gen {
     case 9: w(0x17u << 26 | 1u << 25 | (R(9) ? 0 : V()) << 20 | rs() << 15 | 4 << 12 | V() << 7 | 0x57); break;   // vmv.v.x
     case 10: w(0x10u << 26 | 1u << 25 | R(32) << 20 | 2 << 12 | rd() << 7 | 0x57); break;            // vmv.x.s
     case 11: w(vm | 8 << 15 | 6 << 12 | V() << 7 | 0x07); break; case 12: w(vm | 8 << 15 | 6 << 12 | V() << 7 | 0x27); break;
-    case 14: case 15: { static const s32 k[] = {4, 8, 12, 16, 0, -4, -8, 20}; u32 r = R(8) ? 5 + R(3) : 0; if (r) li(r, (u32)k[R(8)]);   // strided; other strides are not supported
+    case 14: case 15: { static const s32 k[] = {4, 8, 12, 16, 0, -4, -8, 20}; u32 r = R(8) ? 5 + R(3) : 0; if (r) li(r, (u32)k[R(8)]);   // strided; other strides trap
       w(2u << 26 | vm | r << 20 | 8 << 15 | 6 << 12 | V() << 7 | (R(2) ? 0x07 : 0x27)); break; }
     case 13: { static const u32 c[] = {0xC20, 0xC21, 0xC22, 0x008}, k[] = {0x009, 0x00A, 0x00F}; if (R(2)) w(Cs(c[R(4)], 2, 0, rd())); else w(Cs(k[R(3)], 1 + R(3), R(2) ? rs() : 0, rd())); break; } } }
   void simple() {

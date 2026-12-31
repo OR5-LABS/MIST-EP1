@@ -12,8 +12,7 @@ HERV=<path> ./bench.sh -b ntt   # 32-bit NTT of the HERV library, scalar and vec
 sw/build.sh coremark -n 10 -o build/cm.mem && ./sim.sh build/cm.mem    # same SoC in Verilator, no board
 ```
 
-The report is timed twice: by the cycle counter of the SoC, and by the PC, which records when each UART
-line arrives (`results/*.times.txt`).
+The report is timed twice: by the cycle counter of the SoC, and by the PC, from the arrival of the UART lines.
 
 `bench.sh` needs Vivado and `riscv-none-elf-gcc` on `PATH` and the board on USB. It stops if timing is not met.
 Clocks: 10 to 120 MHz in steps of 5. CoreMark runs for more than 10 seconds, as its rules require.
@@ -37,5 +36,3 @@ For n = 4096 the product takes 7.57 ms with vector code. With exactly the progra
 234,567 cycles, and the earlier one (RTL `e31a9f1`, 40 MHz) 177,025: more cycles for each instruction, but 2.35 ms instead of 4.43 ms.
 
 The benchmark SoC with 128 KB data memory meets 100 MHz with 0.310 ns to spare.
-Logs: `results/ntt_100MHz.uart.txt`, `results/implementation_ntt_100MHz.txt`; the program of the earlier measurement:
-`results/ntt_e31a9f1_program_100MHz.uart.txt` and `results/ntt_40MHz.uart.txt`.

@@ -1,8 +1,7 @@
 # Verification of MIST-EP1 against reference models
 
 Two set-ups: the RISC-V Architectural Certification Tests, whose expected values come from the Sail reference model, and
-random programs that run on the core and on Spike at the same time. The tests are directed tests, not a full verification.
-Results are in `results/`, with the commit they belong to.
+random programs that run on the core and on Spike at the same time.
 
 | Path | Purpose |
 |---|---|
@@ -11,7 +10,7 @@ Results are in `results/`, with the commit they belong to.
 | `act/run.sh` | Runs every compiled test and counts the results; `SKIP` is a pattern of tests to leave out |
 | `spike/` | Random programs with interrupts on the core and on Spike, compared after every instruction, with and without wait states |
 
-The suite itself is not copied here. Needed: riscv-arch-test `ff048d2af0f435591255c37d2cd07a2f4b2b7c26` with its Python
+Needed: riscv-arch-test `ff048d2af0f435591255c37d2cd07a2f4b2b7c26` with its Python
 packages in an active virtual environment, the Sail RISC-V model 0.17.1, GCC 15 and Verilator. `$W` is a work directory on
 a file system that can execute files, `$ACT` the riscv-arch-test checkout.
 

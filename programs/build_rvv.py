@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Directed RVV 1.0 subset test for MIST-EP1 (VLEN=128, SEW=32, LMUL=1 -> VLMAX=4).
 
-Exercises the *real* RVV path (opcode OP-V 0x57 + vector load/store 0x07/0x27),
-NOT the legacy packed-SIMD custom-0 path:
+Exercises the RVV path (opcode OP-V 0x57 + vector load/store 0x07/0x27),
+not the custom-0 SIMD path:
 
   vsetvli / vsetivli   -> vl = min(AVL, VLMAX)
   vle32.v / vse32.v    -> unit-stride element load/store
