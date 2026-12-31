@@ -261,16 +261,7 @@ The core alone, scalar core and vector unit, uses 5,183 LUTs (308 of them as mem
 | Main round | 5.036 | 14.2.0 | `dfe4559` | 4 / 4 |
 | Versions of the GitHub workflow (Ubuntu 24.04) | 5.020 | 13.2 | `e0b420d` | 4 / 4 |
 
-## 14. Errors found and fixed
-
-| Error | Found by | Fixed in |
-| :--- | :--- | :---: |
-| `vsetvli` with `x0`, unchecked `vtype`, masked stores that ignored the mask, undefined vector codes without a trap, custom instructions limited to 8 registers | RVV rule program | `a77b0ab` |
-| CSR and trap rules: 121 of 145 architecture tests passed before, 145 after | Architecture tests | `a77b0ab` |
-| `mcycle` and `minstret` could not be written | `riscv-tests` | `4e2c0a5` |
-| `mstatus.MPP` accepted modes that the core does not implement | `riscv-tests` | `4e2c0a5` |
-
-## 15. Reproducing the results
+## 14. Reproducing the results
 
 ```bash
 ./run_tests.sh                                                # regression

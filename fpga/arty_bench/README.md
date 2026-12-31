@@ -32,7 +32,6 @@ in cycles. A product of two polynomials is two forward transforms, a multiplicat
 | 1024 | 207,654 | 50,778 (4.09x) | 200,824 | 50,500 (3.98x) | 667,501 | 165,164 (4.04x) |
 | 4096 | 968,835 | 235,089 (4.12x) | 929,826 | 234,330 (3.97x) | 3,072,701 | 756,784 (4.06x) |
 
-For n = 4096 the product takes 7.57 ms with vector code. With exactly the program of the earlier measurement, the vector forward transform on this core needs
-234,567 cycles, and the earlier one (RTL `e31a9f1`, 40 MHz) 177,025: more cycles for each instruction, but 2.35 ms instead of 4.43 ms.
+For n = 4096 the product takes 7.57 ms with vector code.
 
 The benchmark SoC with 128 KB data memory meets 100 MHz with 0.310 ns to spare.
